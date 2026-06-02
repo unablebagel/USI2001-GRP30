@@ -1,0 +1,2417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>PayLah!</title>
+<style>
+  /* Offline-safe fonts — no external requests */
+  @font-face {
+    font-family: 'PayLahScript';
+    src: local('Pacifico'), local('Dancing Script'), local('Brush Script MT'),
+         local('Comic Sans MS'), local('cursive');
+  }
+</style>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #1a1a2e; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+
+  #phone {
+    width: 390px; height: 844px; border-radius: 48px; overflow: hidden;
+    position: relative; box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+    border: 10px solid #111;
+  }
+
+  .screen { position: absolute; inset: 0; display: none; flex-direction: column; overflow: hidden; }
+  .screen.active { display: flex; }
+
+  /* STATUS BAR */
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0; height: 44px; z-index: 100;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 20px 0; pointer-events: none;
+  }
+  .status-bar .time { font-size: 15px; font-weight: 700; }
+  .status-bar .icons { display: flex; gap: 5px; align-items: center; }
+  .status-bar .battery {
+    border-radius: 8px; padding: 1px 6px; font-size: 11px; font-weight: 700;
+  }
+  .status-dark .time, .status-dark .icons span { color: white; }
+  .status-dark .battery { background: white; color: #111; }
+  .status-light .time, .status-light .icons span { color: #333; }
+  .status-light .battery { background: #333; color: white; }
+
+  /* ===== SPLASH SCREEN ===== */
+  #splash { background: linear-gradient(180deg, #d4b8e0 0%, #c9a8d8 15%, #b890c8 30%, #9b70b0 45%, #3d4a5a 60%, #2a3530 75%, #1a2520 100%); }
+
+  .sg-bg { position: absolute; inset: 0; }
+  .sg-water { position: absolute; bottom: 0; left: 0; right: 0; height: 130px; background: linear-gradient(180deg, #2a3a30 0%, #1a2820 50%, #0d1a10 100%); }
+  .sg-light { position: absolute; width: 2px; border-radius: 2px; background: linear-gradient(180deg, rgba(255,220,100,0.6), transparent); }
+
+  .splash-logo { position: relative; z-index: 2; margin-top: 90px; text-align: center; font-family: 'Brush Script MT', 'Dancing Script', 'Comic Sans MS', cursive; font-size: 32px; color: white; text-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+
+  .splash-buttons { position: absolute; bottom: 120px; z-index: 2; width: 100%; display: flex; justify-content: space-around; padding: 0 60px; }
+  .splash-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: none; cursor: pointer; color: white; }
+  .splash-btn-icon { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+  .splash-btn span { font-size: 13px; font-weight: 500; }
+  .btn-login .splash-btn-icon { background: #E31B23; box-shadow: 0 4px 15px rgba(227,27,35,0.5); }
+  .btn-scan .splash-btn-icon { background: rgba(255,255,255,0.15); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.3); }
+
+  /* ===== LOGIN SCREEN ===== */
+  #login {
+    background: linear-gradient(180deg, #4a3a5a 0%, #3a2a4a 40%, #2a1a3a 70%, #1a0a2a 100%);
+    align-items: center;
+  }
+  #login::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 30% 70%, rgba(80,40,60,0.6) 0%, transparent 60%), radial-gradient(ellipse at 70% 40%, rgba(60,40,80,0.4) 0%, transparent 50%);
+  }
+
+  .login-inner { position: relative; z-index: 2; width: 100%; padding-top: 20px; }
+  .login-header { display: flex; align-items: center; justify-content: center; padding: 16px 20px; position: relative; }
+  .login-back { position: absolute; left: 20px; background: none; border: none; cursor: pointer; color: white; font-size: 22px; }
+  .login-title { font-family: 'Brush Script MT', 'Dancing Script', 'Comic Sans MS', cursive; font-size: 28px; color: white; }
+
+  .login-avatar { display: flex; flex-direction: column; align-items: center; margin-top: 30px; gap: 12px; }
+  .avatar-circle { width: 80px; height: 80px; border-radius: 50%; background: rgba(180,170,190,0.5); display: flex; align-items: center; justify-content: center; }
+  .login-name { color: white; font-size: 20px; font-weight: 700; }
+
+  .login-form { padding: 30px 20px 0; }
+  .login-input {
+    width: 100%; padding: 18px 16px;
+    background: rgba(255,255,255,0.95); border: 1px solid rgba(255,255,255,0.8);
+    border-radius: 8px; font-size: 16px; outline: none; color: #333; font-family: inherit;
+  }
+  .login-btn {
+    width: 100%; padding: 18px; margin-top: 12px;
+    border: none; border-radius: 8px; font-size: 16px; font-weight: 700;
+    letter-spacing: 1px; color: white; cursor: pointer;
+    background: #ccc; transition: background 0.2s; font-family: inherit;
+  }
+  .login-btn.active { background: #E31B23; }
+  .login-forgot { text-align: center; margin-top: 24px; color: white; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; }
+
+  .login-biometric { position: absolute; bottom: 60px; width: 100%; text-align: center; z-index: 2; }
+  .login-biometric span { color: white; font-size: 16px; font-weight: 600; }
+  .login-version { color: rgba(255,255,255,0.5); font-size: 12px; margin-top: 12px; }
+
+  /* ===== HOME SCREEN ===== */
+  #home { background: #f5f5f5; }
+  .home-scroll { flex: 1; overflow-y: auto; padding-bottom: 70px; padding-top: 44px; }
+
+  /* Top banner */
+  .top-banner { background: #fff5f5; padding: 14px 16px 10px; position: relative; border-bottom: 1px solid #eee; }
+  .close-btn { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; background: #E31B23; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; color: white; font-size: 13px; }
+  .banner-row { display: flex; align-items: center; gap: 10px; }
+  .notif-wrap { position: relative; }
+  .notif-icon { width: 36px; height: 36px; border-radius: 50%; background: #f0f0f0; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .notif-badge { position: absolute; top: -2px; right: -2px; background: #E31B23; color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 9px; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .banner-title { font-weight: 700; font-size: 15px; color: #222; }
+  .banner-sub { font-size: 11px; color: #888; margin-top: 1px; }
+  .apply-btn { margin-top: 8px; margin-left: 46px; padding: 4px 16px; border: 1.5px solid #E31B23; border-radius: 20px; background: transparent; color: #E31B23; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .tcs { margin-left: 46px; margin-top: 2px; font-size: 9px; color: #aaa; }
+
+  /* Red card */
+  .red-card { margin: 12px 16px 0; border-radius: 16px; background: linear-gradient(135deg, #E31B23 0%, #c0151d 100%); padding: 18px 20px; color: white; box-shadow: 0 4px 20px rgba(227,27,35,0.35); }
+  .card-label { font-size: 11px; letter-spacing: 1px; opacity: 0.85; font-weight: 600; }
+  .card-amount { font-size: 28px; font-weight: 800; margin-top: 4px; }
+  .card-top-row { display: flex; justify-content: space-between; align-items: flex-start; }
+  .manage-btn { padding: 8px 22px; border-radius: 24px; background: white; color: #E31B23; border: none; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; margin-top: 4px; }
+  .card-actions { display: flex; justify-content: space-around; margin-top: 16px; }
+  .card-action { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: none; cursor: pointer; color: white; font-family: inherit; }
+  .card-action span { font-size: 12px; font-weight: 500; }
+
+  /* Purple DBS card */
+  .dbs-card { margin: 10px 16px 0; border-radius: 16px; background: linear-gradient(135deg, #7B2D8B 0%, #5a1f6e 100%); padding: 16px 20px; color: white; height: 90px; display: flex; align-items: center; font-size: 12px; opacity: 0.8; }
+
+  /* Rewards */
+  .rewards-banner { margin: 10px 16px 0; border-radius: 16px; background: linear-gradient(135deg, #7B2D8B 0%, #9b3dab 100%); padding: 18px 20px; color: white; display: flex; justify-content: space-between; align-items: center; }
+  .rewards-label { font-size: 11px; letter-spacing: 1px; font-weight: 700; opacity: 0.9; margin-bottom: 4px; }
+  .rewards-text { font-size: 13px; opacity: 0.9; line-height: 1.4; }
+  .rewards-arrow { font-size: 20px; opacity: 0.8; }
+
+  /* Categories */
+  .categories { margin: 16px 16px 0; display: flex; justify-content: space-between; }
+  .cat-btn { display: flex; flex-direction: column; align-items: center; gap: 8px; background: none; border: none; cursor: pointer; flex: 1; font-family: inherit; }
+  .cat-icon-wrap { position: relative; }
+  .cat-icon { width: 64px; height: 64px; border-radius: 50%; background: #fff0f0; border: 1px solid #ffe0e0; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  .cat-badge { position: absolute; top: -4px; right: -4px; background: #E31B23; color: white; border-radius: 10px; padding: 1px 5px; font-size: 9px; font-weight: 700; }
+  .cat-label { font-size: 11px; text-align: center; color: #333; font-weight: 500; line-height: 1.3; }
+
+  /* ===== PAY SCREEN ===== */
+  #pay { background: #f0f0f0; }
+  .pay-header { padding: 54px 16px 0; display: flex; align-items: center; gap: 12px; background: #f0f0f0; }
+  .pay-back { background: none; border: none; cursor: pointer; color: #555; padding: 4px; display: flex; align-items: center; justify-content: center; }
+  .pay-search-bar { flex: 1; display: flex; align-items: center; gap: 8px; background: white; border-radius: 24px; padding: 10px 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .pay-search-bar input { border: none; outline: none; font-size: 14px; color: #999; background: transparent; flex: 1; font-family: inherit; }
+  .paynow-badge { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+  .paynow-badge .sup { font-size: 8px; color: #999; }
+  .paynow-badge .logo { font-size: 11px; font-weight: 800; color: #7B2D8B; letter-spacing: -0.5px; }
+
+  .pay-tabs { display: flex; background: #f0f0f0; margin-top: 12px; border-bottom: 1px solid #ddd; }
+  .pay-tab { flex: 1; padding: 14px 0; text-align: center; font-size: 14px; font-weight: 600; color: #999; background: none; border: none; cursor: pointer; font-family: inherit; position: relative; }
+  .pay-tab.active { color: #111; font-weight: 700; }
+  .pay-tab.active::after { content: ''; position: absolute; bottom: 0; left: 20%; right: 20%; height: 3px; background: #E31B23; border-radius: 2px 2px 0 0; }
+
+  .pay-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+  .pay-ghost-cards { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; }
+  .pay-ghost-card { width: 200px; height: 56px; background: white; border-radius: 12px; display: flex; align-items: center; gap: 12px; padding: 0 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+  .ghost-avatar { width: 34px; height: 34px; border-radius: 50%; background: #d0d0d0; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .ghost-lines { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .ghost-line { height: 8px; border-radius: 4px; background: #e0e0e0; }
+  .pay-empty-title { font-size: 20px; font-weight: 700; color: #333; margin-bottom: 12px; text-align: center; }
+  .pay-empty-text { font-size: 14px; color: #aaa; text-align: center; line-height: 1.6; margin-bottom: 28px; }
+  .connect-btn { padding: 16px 36px; background: #555; border: none; border-radius: 28px; color: white; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; cursor: pointer; font-family: inherit; }
+
+  /* Deals */
+  .deals-section { margin: 20px 16px 0; }
+  .deals-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .deals-title { font-size: 18px; font-weight: 800; color: #111; }
+  .see-all { background: none; border: none; cursor: pointer; color: #888; font-size: 13px; font-family: inherit; }
+  .deal-card { border-radius: 16px; overflow: hidden; background: #f0ede8; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+  .deal-inner { padding: 24px 20px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .deal-text { flex: 1; }
+  .deal-title { font-size: 16px; font-weight: 800; color: #222; line-height: 1.3; margin-bottom: 6px; }
+  .deal-sub { font-size: 11px; color: #666; margin-bottom: 12px; }
+  .deal-logo-row { display: flex; align-items: center; gap: 6px; }
+  .deal-logo { width: 32px; height: 32px; border-radius: 50%; background: #222; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .deal-tcs { font-size: 10px; color: #888; font-style: italic; }
+  .deal-imgs { display: flex; gap: 8px; margin-left: 16px; }
+  .deal-img { width: 70px; height: 90px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+  .deal-dots { display: flex; justify-content: center; gap: 5px; padding-bottom: 14px; }
+  .dot { height: 6px; border-radius: 3px; }
+
+  /* Bottom Nav */
+  .bottom-nav { position: absolute; bottom: 0; left: 0; right: 0; background: white; border-top: 1px solid #eee; display: flex; justify-content: space-around; padding: 10px 0 20px; z-index: 10; }
+  .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; cursor: pointer; font-family: inherit; }
+  .nav-btn span { font-size: 11px; color: #888; font-weight: 400; }
+  .nav-btn.active span { color: #E31B23; font-weight: 700; }
+
+  /* ===== TOOLTIP ===== */
+  #tt {
+    position: fixed; z-index: 99999;
+    background: rgba(22,22,22,0.95); color: #fff;
+    font-size: 12px; line-height: 1.45;
+    padding: 7px 11px; border-radius: 8px;
+    max-width: 190px; pointer-events: none;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+    opacity: 0; transition: opacity 0.2s ease;
+    white-space: normal;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  }
+  #tt.show { opacity: 1; }
+  #tt::after {
+    content: '';
+    position: absolute;
+    top: 100%; left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: rgba(22,22,22,0.95);
+  }
+  /* ===== STEP GUIDE BANNER ===== */
+  .guide {
+    position: absolute;
+    bottom: 80px;
+    left: 10px; right: 10px;
+    background: rgba(14,14,30,0.93);
+    border-radius: 14px;
+    padding: 12px 14px 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    z-index: 200;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+    pointer-events: auto;
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .guide.no-nav { bottom: 16px; }
+  .guide.top    { bottom: auto; top: 52px; }
+  .guide.hidden { opacity: 0; pointer-events: none; transform: translateY(8px); }
+  .guide-icon   { font-size: 18px; flex-shrink: 0; margin-top: 1px; line-height: 1; }
+  .guide-body   { flex: 1; }
+  .guide-close  {
+    background: none; border: none; cursor: pointer;
+    color: rgba(255,255,255,0.45); font-size: 15px; line-height: 1;
+    flex-shrink: 0; padding: 0 0 0 4px; margin-top: -1px;
+    transition: color 0.15s;
+  }
+  .guide-close:hover { color: white; }
+  .guide-step   {
+    font-size: 9px; font-weight: 700; letter-spacing: 1.2px;
+    text-transform: uppercase; color: #E31B23; margin-bottom: 3px;
+  }
+  .guide-msg {
+    font-size: 12px; color: rgba(255,255,255,0.9); line-height: 1.5;
+  }
+  .guide-msg strong { color: #fff; font-weight: 700; }
+
+  /* Guide toggle button (outside phone) */
+  #guide-toggle {
+    position: fixed; bottom: 60px; right: 20px;
+    background: rgba(14,14,30,0.88);
+    color: white; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px; padding: 7px 14px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    font-family: -apple-system, sans-serif;
+    z-index: 99996; transition: background 0.15s;
+    white-space: nowrap;
+  }
+  #guide-toggle:hover { background: rgba(40,40,80,0.95); }
+</style>
+</head>
+<body>
+<!-- Global tooltip element -->
+<div id="tt"></div>
+
+<!-- Toast notification -->
+<div id="toast" style="position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(22,22,22,0.92);color:white;padding:10px 20px;border-radius:24px;font-size:13px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;opacity:0;transition:opacity 0.25s,transform 0.25s;z-index:99998;pointer-events:none;white-space:nowrap;max-width:300px;text-align:center;"></div>
+
+<!-- Modal overlay -->
+<div id="modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:99997;align-items:center;justify-content:center;">
+  <div style="background:white;border-radius:18px;padding:28px 24px;max-width:300px;width:86%;text-align:center;box-shadow:0 8px 40px rgba(0,0,0,0.3);">
+    <div id="modal-title" style="font-size:17px;font-weight:700;color:#111;margin-bottom:10px;"></div>
+    <div id="modal-body" style="font-size:14px;color:#555;line-height:1.5;margin-bottom:22px;"></div>
+    <button id="modal-btn" style="width:100%;padding:14px;background:#e8607a;border:none;border-radius:12px;color:white;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;"></button>
+  </div>
+</div>
+
+<!-- Reset button (outside phone, for trainer use) -->
+<button onclick="resetSession()" style="position:fixed;bottom:20px;right:20px;background:#333;color:white;border:none;border-radius:20px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;font-family:-apple-system,sans-serif;opacity:0.75;z-index:99996;" data-tip="Reset to fresh state (trainer use)">↺ Reset</button>
+
+<!-- Guide tips toggle -->
+<button id="guide-toggle" onclick="toggleGuides()">💡 Hide Tips</button>
+
+<!-- Functions defined early so onclick handlers never fire before they exist -->
+<script>
+  // ===== SESSION STATE =====
+  // States: 'fresh' (no account), 'registered' (has account, logged out), 'logged_in'
+  var SESSION = {
+    state: 'fresh',   // start as brand new user
+    name: '',
+    phone: '',
+    pin: '',
+    email: ''
+  };
+
+  // ===== MODAL / TOAST =====
+  function showToast(msg, duration) {
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.style.opacity = '1'; t.style.transform = 'translateY(0)';
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(function(){
+      t.style.opacity = '0'; t.style.transform = 'translateY(20px)';
+    }, duration || 2400);
+  }
+
+  function showModal(title, body, btn, cb) {
+    var m = document.getElementById('modal');
+    if (!m) return;
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').textContent  = body;
+    var b = document.getElementById('modal-btn');
+    b.textContent = btn || 'OK';
+    b.onclick = function(){ m.style.display = 'none'; if (cb) cb(); };
+    m.style.display = 'flex';
+  }
+
+  // ===== SCREEN ROUTER — aware of session state =====
+  function showScreen(id) {
+    // --- Gate: REGISTER when already registered ---
+    if (id === 'register' && SESSION.state === 'logged_in') {
+      showModal('Already Logged In',
+        'You are already logged in. Log out first to register a new account.',
+        'OK', null);
+      return;
+    }
+
+    document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+    var el = document.getElementById(id);
+    if (el) el.classList.add('active');
+
+    // Screen-specific setup
+    if (id === 'login') {
+      _refreshLoginScreen();
+    }
+    if (id === 'splash') {
+      _refreshSplash();
+    }
+    if (id === 'more') {
+      var mn = document.getElementById('more-name-display');
+      if (mn) mn.textContent = SESSION.name || 'Mei Ling';
+    }
+    if (id === 'pay') {
+      var pi = document.getElementById('payInput');
+      if (pi) { pi.value = ''; handlePayInput(''); pi.focus(); }
+    }
+
+    // Re-apply guide visibility preference on every screen change
+    if (!guidesVisible) {
+      var el2 = document.getElementById(id);
+      if (el2) el2.querySelectorAll('.guide').forEach(function(g){ g.classList.add('hidden'); });
+    }
+  }
+
+  function _refreshSplash() {
+    var loginBtn = document.getElementById('splash-login-btn');
+    var regBtn   = document.getElementById('splash-register-btn');
+    if (!loginBtn || !regBtn) return;
+    if (SESSION.state === 'logged_in') {
+      // Already logged in — show home directly
+      loginBtn.style.background = '#e8607a';
+      loginBtn.style.color      = 'white';
+      regBtn.style.color        = 'rgba(255,255,255,0.35)';
+      regBtn.style.fontWeight   = '400';
+    } else if (SESSION.state === 'registered') {
+      // Has account: LOG IN prominent, REGISTER de-emphasised
+      loginBtn.style.background = '#e8607a';
+      loginBtn.style.color      = 'white';
+      regBtn.style.color        = 'rgba(255,255,255,0.45)';
+      regBtn.style.fontWeight   = '400';
+    } else {
+      // Fresh: both available — REGISTER slightly more prominent
+      loginBtn.style.background = 'rgba(255,255,255,0.18)';
+      loginBtn.style.color      = 'white';
+      regBtn.style.color        = 'white';
+      regBtn.style.fontWeight   = '700';
+    }
+  }
+
+  function _refreshLoginScreen() {
+    var pw   = document.getElementById('pwInput');
+    var btn  = document.getElementById('loginBtn');
+    var name = document.getElementById('login-name-display');
+    var hint = document.getElementById('login-pin-hint');
+    if (pw)   pw.value = '';
+    if (btn)  { btn.classList.remove('active'); btn.style.background = '#ccc'; }
+    if (name) name.textContent = SESSION.name || 'User';
+    if (hint) hint.textContent = SESSION.pin
+      ? 'Enter your ' + SESSION.pin.length + '-digit PIN'
+      : 'Enter your PIN';
+  }
+
+  // Called when PIN input changes on login screen
+  function updateLoginBtn(val) {
+    var btn = document.getElementById('loginBtn');
+    if (!btn) return;
+    var ok = val.length > 0;
+    btn.classList.toggle('active', ok);
+    btn.style.background = ok ? '#e8607a' : '#ccc';
+  }
+
+  // Called when LOG IN button tapped on login screen
+  function doLogin() {
+    var pw = document.getElementById('pwInput');
+    var entered = pw ? pw.value : '';
+    if (!entered) { showToast('Please enter your PIN.'); return; }
+    // If a PIN was registered, validate it; otherwise accept any input (trainer/demo mode)
+    if (SESSION.pin && entered !== SESSION.pin) {
+      showToast('Incorrect PIN. Please try again.');
+      if (pw) { pw.value = ''; pw.focus(); }
+      var btn = document.getElementById('loginBtn');
+      if (btn) { btn.classList.remove('active'); btn.style.background = '#ccc'; }
+      return;
+    }
+    // If no PIN was set yet (direct login bypass for trainer demo), save whatever was typed
+    if (!SESSION.pin) {
+      SESSION.pin  = entered;
+      SESSION.name = SESSION.name || 'User';
+    }
+    SESSION.state = 'logged_in';
+    showToast('Welcome back, ' + (SESSION.name || 'User') + '! 👋');
+    setTimeout(function(){ showScreen('home'); }, 400);
+  }
+
+  // ===== REGISTRATION FLOW =====
+  // Step 1 NEXT — capture name + phone
+  function regStep1Next() {
+    var nameVal  = (document.getElementById('reg-name-input') ||{}).value || '';
+    var phoneVal = (document.getElementById('reg-phone-input')||{}).value || '';
+    if (!nameVal.trim()) { showToast('Please enter your full name.'); return; }
+    if (phoneVal.replace(/\D/g,'').length < 8) { showToast('Please enter a valid 8-digit mobile number.'); return; }
+    SESSION.name  = nameVal.trim();
+    SESSION.phone = phoneVal.replace(/\D/g,'');
+    // show OTP notification banner with their number
+    var notif = document.getElementById('reg-otp-notif');
+    if (notif) notif.style.display = 'flex';
+    var otpHint = document.getElementById('reg-otp-hint');
+    if (otpHint) otpHint.textContent = 'Enter 6-digit OTP sent to +65 ' + SESSION.phone.slice(0,4) + ' ' + SESSION.phone.slice(4);
+    showScreen('reg-otp');
+  }
+
+  // Step 2 SUBMIT — any 6-digit OTP accepted (simulation)
+  function regOtpSubmit() {
+    var otp = (document.getElementById('reg-otp-input')||{}).value || '';
+    if (otp.replace(/\D/g,'').length < 6) { showToast('Please enter the 6-digit OTP.'); return; }
+    showScreen('reg-email-otp');
+  }
+
+  // Step 3 — Set PIN
+  function regSetPin() {
+    var p1 = (document.getElementById('reg-pin1')||{}).value || '';
+    var p2 = (document.getElementById('reg-pin2')||{}).value || '';
+    if (p1.length < 6) { showToast('PIN must be at least 6 digits.'); return; }
+    if (p1 !== p2)     { showToast('PINs do not match. Please try again.'); return; }
+    SESSION.pin   = p1;
+    SESSION.state = 'registered';
+    showScreen('reg-success');
+  }
+
+  // ===== OTHER HELPERS =====
+  function handlePayInput(val) {
+    var empty = document.getElementById('pay-empty-state');
+    var result = document.getElementById('pay-result-state');
+    var numDisplay = document.getElementById('pay-result-number');
+    var clean = val.replace(/\D/g, '');
+    if (clean.length > 0) {
+      var formatted = clean.length > 4 ? clean.slice(0,4) + ' ' + clean.slice(4,8) : clean;
+      if (numDisplay) numDisplay.textContent = '+65 ' + formatted;
+      if (empty) empty.style.display = 'none';
+      if (result) result.style.display = 'flex';
+    } else {
+      if (empty) empty.style.display = 'flex';
+      if (result) result.style.display = 'none';
+    }
+  }
+
+  function goToPayAmount() {
+    var raw = (document.getElementById('payInput')||{}).value || '';
+    var clean = raw.replace(/\D/g,'');
+    var formatted = clean.length > 4 ? clean.slice(0,4)+' '+clean.slice(4,8) : clean;
+    var nameEl = document.getElementById('pa-name');
+    var numEl  = document.getElementById('pa-number');
+    var avatarEl = document.getElementById('pa-avatar');
+    var initial = clean.charAt(0) || '?';
+    var colors = ['#f4a896','#90b4e8','#a8d8a8','#f4d090','#c8a8e8'];
+    var color  = colors[parseInt(clean.charAt(0)||0) % colors.length];
+    if (avatarEl) { avatarEl.textContent = initial.toUpperCase(); avatarEl.style.background = color; }
+    if (nameEl) nameEl.textContent = 'PayLah! User';
+    if (numEl)  numEl.textContent  = formatted;
+    var amt = document.getElementById('amountInput');
+    if (amt) amt.value = '';
+    showScreen('pay-amount');
+    setTimeout(function(){ if(amt) amt.focus(); }, 300);
+  }
+
+  function updateAmountDisplay(val) {}
+
+  function selectMerchantQR(name, number, color) {
+    // populate pay-amount screen with merchant info
+    var nameEl   = document.getElementById('pa-name');
+    var numEl    = document.getElementById('pa-number');
+    var avatarEl = document.getElementById('pa-avatar');
+    if (nameEl)   nameEl.textContent  = name;
+    if (numEl)    numEl.textContent   = number;
+    if (avatarEl) {
+      avatarEl.textContent       = name.charAt(0).toUpperCase();
+      avatarEl.style.background  = color || '#90b4e8';
+    }
+    var amt = document.getElementById('amountInput');
+    if (amt) amt.value = '';
+    showScreen('pay-amount');
+    setTimeout(function(){ if (amt) amt.focus(); }, 300);
+  }
+
+  function selectSticker(el) {
+    document.querySelectorAll('#pay-amount [onclick^="selectSticker"]').forEach(function(s){
+      s.style.border = '2px solid #eee'; s.style.background = 'white';
+    });
+    el.style.border = '2px solid #E31B23';
+    el.style.background = '#fff5f5';
+  }
+
+  function goToConfirm() {
+    var amt     = (document.getElementById('amountInput')||{}).value || '0';
+    var num     = (document.getElementById('pa-number')||{}).textContent || '—';
+    var nameVal = (document.getElementById('pa-name')||{}).textContent || 'PayLah! User';
+    var formatted = 'SGD ' + (parseFloat(amt)||0).toFixed(2);
+
+    // Confirm screen
+    var cn = document.getElementById('confirm-number');
+    var ca = document.getElementById('confirm-amount');
+    if (cn) cn.textContent = nameVal + ' · ' + num;
+    if (ca) ca.textContent = formatted;
+
+    // Pre-populate success screen too
+    var sa = document.getElementById('success-amount');
+    var sn = document.getElementById('success-number');
+    if (sa) sa.textContent = formatted;
+    if (sn) sn.textContent = nameVal + ' · ' + num;
+
+    showScreen('pay-confirm');
+  }
+
+  function goToSuccess() {
+    // Generate a fresh reference number and timestamp each time
+    var now  = new Date();
+    var dd   = String(now.getDate()).padStart(2,'0');
+    var mon  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()];
+    var yyyy = now.getFullYear();
+    var hh   = String(now.getHours()).padStart(2,'0');
+    var mm   = String(now.getMinutes()).padStart(2,'0');
+    var ref  = 'PL' + yyyy + String(now.getMonth()+1).padStart(2,'0') + dd +
+               String(Math.floor(Math.random()*99999)).padStart(5,'0');
+
+    var refEl  = document.getElementById('success-ref');
+    var timeEl = document.getElementById('success-time');
+    if (refEl)  refEl.textContent  = ref;
+    if (timeEl) timeEl.textContent = dd + ' ' + mon + ' ' + yyyy + ', ' + hh + ':' + mm;
+
+    showScreen('pay-success');
+  }
+
+  function togglePw() {
+    var inp = document.getElementById('pwInput');
+    if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+  }
+
+  // Init on load
+  window.addEventListener('load', function(){
+    _refreshSplash();
+    showScreen('splash');
+  });
+</script>
+
+<div id="phone">
+
+  <!-- ===== SPLASH SCREEN ===== -->
+  <div id="splash" class="screen active">
+    <div class="status-bar status-dark">
+      <span class="time">15:57</span>
+      <div class="icons">
+        <span>🔇</span><span>📶</span>
+        <div class="battery">34</div>
+      </div>
+    </div>
+
+    <div class="sg-bg">
+      <svg style="position:absolute;bottom:120px;left:0;width:100%" viewBox="0 0 390 200" preserveAspectRatio="xMidYMax slice">
+        <rect x="10" y="80" width="18" height="120" fill="#1a2a20" opacity="0.9"/>
+        <rect x="30" y="60" width="22" height="140" fill="#1a2a20" opacity="0.9"/>
+        <rect x="54" y="90" width="15" height="110" fill="#1a2a20" opacity="0.9"/>
+        <rect x="71" y="50" width="28" height="150" fill="#1a2a20" opacity="0.9"/>
+        <rect x="100" y="70" width="20" height="130" fill="#1a2a20" opacity="0.9"/>
+        <rect x="122" y="40" width="25" height="160" fill="#1a2a20" opacity="0.9"/>
+        <rect x="149" y="55" width="18" height="145" fill="#1a2a20" opacity="0.9"/>
+        <rect x="170" y="30" width="30" height="170" fill="#1a2a20" opacity="0.9"/>
+        <rect x="202" y="45" width="22" height="155" fill="#1a2a20" opacity="0.9"/>
+        <rect x="226" y="60" width="18" height="140" fill="#1a2a20" opacity="0.9"/>
+        <rect x="246" y="35" width="35" height="165" fill="#1a2a20" opacity="0.9"/>
+        <rect x="283" y="55" width="20" height="145" fill="#1a2a20" opacity="0.9"/>
+        <rect x="305" y="70" width="25" height="130" fill="#1a2a20" opacity="0.9"/>
+        <rect x="332" y="50" width="18" height="150" fill="#1a2a20" opacity="0.9"/>
+        <rect x="352" y="75" width="22" height="125" fill="#1a2a20" opacity="0.9"/>
+        <circle cx="245" cy="65" r="28" fill="none" stroke="#3a5545" stroke-width="3" opacity="0.7"/>
+        <line x1="245" y1="37" x2="245" y2="93" stroke="#3a5545" stroke-width="1.5" opacity="0.7"/>
+        <line x1="217" y1="65" x2="273" y2="65" stroke="#3a5545" stroke-width="1.5" opacity="0.7"/>
+        <path d="M 0 160 Q 150 130 280 155 Q 340 165 390 155" stroke="#4a6a50" stroke-width="4" fill="none" opacity="0.8"/>
+        <path d="M 0 168 Q 150 138 280 163 Q 340 173 390 163" stroke="#3a5a40" stroke-width="2" fill="none" opacity="0.6"/>
+      </svg>
+      <div class="sg-water"></div>
+      <div class="sg-light" style="bottom:35px;left:80px;height:55px"></div>
+      <div class="sg-light" style="bottom:20px;left:160px;height:40px"></div>
+      <div class="sg-light" style="bottom:50px;left:240px;height:55px"></div>
+      <div class="sg-light" style="bottom:35px;left:310px;height:40px"></div>
+      <div class="sg-light" style="bottom:20px;left:360px;height:55px"></div>
+    </div>
+
+    <!-- Onboarding dots -->
+    <div style="position:relative;z-index:2;display:flex;gap:8px;justify-content:center;margin-top:110px;">
+      <div style="width:24px;height:4px;border-radius:2px;background:white;opacity:1;"></div>
+      <div style="width:8px;height:4px;border-radius:2px;background:white;opacity:0.5;"></div>
+      <div style="width:8px;height:4px;border-radius:2px;background:white;opacity:0.5;"></div>
+      <div style="width:8px;height:4px;border-radius:2px;background:white;opacity:0.5;"></div>
+    </div>
+
+    <div style="position:relative;z-index:2;text-align:center;margin-top:18px;">
+      <div style="font-family:'Brush Script MT','Dancing Script',cursive;font-size:38px;color:white;text-shadow:0 2px 12px rgba(0,0,0,0.3);">PayLah!</div>
+      <div style="font-size:16px;color:rgba(255,255,255,0.9);margin-top:18px;font-weight:500;">Make everyday payments easier</div>
+    </div>
+
+    <!-- Bottom buttons -->
+    <div style="position:absolute;bottom:0;left:0;right:0;z-index:2;padding:0 0 20px;">
+      <button id="splash-login-btn" onclick="showScreen('login')" data-tip="Log in with your PIN or biometrics" style="display:block;width:100%;padding:20px;background:#e8607a;border:none;color:white;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;font-family:inherit;">LOG IN</button>
+      <button id="splash-register-btn" onclick="showScreen('register')" data-tip="Create a new PayLah! account" style="display:block;width:100%;padding:18px;background:transparent;border:none;color:white;font-size:15px;font-weight:700;letter-spacing:1px;cursor:pointer;font-family:inherit;">REGISTER</button>
+      <div style="text-align:center;color:rgba(255,255,255,0.4);font-size:12px;margin-top:4px;">App Version 6.9.0</div>
+    </div>
+    <!-- GUIDE -->
+    <div class="guide no-nav" style="bottom:130px;">
+      <div class="guide-icon">👋</div>
+      <div class="guide-body">
+        <div class="guide-step">Step 1 of 12 — Welcome</div>
+        <div class="guide-msg">Welcome to the PayLah! simulator. First-time user? Tap <strong>REGISTER</strong> at the bottom to create your account. Already registered? Tap <strong>LOG IN</strong> above it.</div>
+      
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+    </div>
+  </div>
+
+  <!-- ===== LOGIN SCREEN ===== -->
+  <div id="login" class="screen">
+    <div class="status-bar status-dark">
+      <span class="time">16:23</span>
+      <div class="icons"><span>🔇</span><span>📶</span><div class="battery">28</div></div>
+    </div>
+
+    <div class="login-inner">
+      <div class="login-header">
+        <button class="login-back" onclick="showScreen('splash')">✕</button>
+        <span class="login-title">PayLah!</span>
+      </div>
+      <div class="login-avatar">
+        <div class="avatar-circle">
+          <svg width="50" height="50" viewBox="0 0 50 50" fill="rgba(255,255,255,0.8)">
+            <circle cx="25" cy="18" r="10"/><path d="M5 45 Q5 30 25 30 Q45 30 45 45Z"/>
+          </svg>
+        </div>
+        <span class="login-name" id="login-name-display">Mei Ling</span>
+      </div>
+      <div class="login-form">
+        <div style="font-size:13px;color:rgba(255,255,255,0.6);text-align:center;margin-bottom:10px;" id="login-pin-hint">Enter your PIN</div>
+        <!-- Password input with eye icon -->
+        <div style="position:relative;">
+          <input id="pwInput" class="login-input" type="password" placeholder="Enter PIN" oninput="updateLoginBtn(this.value)" style="padding-right:50px;"/>
+          <button onclick="togglePw()" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.6);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <button id="loginBtn" class="login-btn" onclick="doLogin()" data-tip="Tap to log in to your account" style="background:#ccc;">LOG IN</button>
+        <div class="login-forgot" data-tip="Reset your forgotten password via SMS">FORGOT YOUR PASSWORD?</div>
+      </div>
+    </div>
+
+    <!-- Biometric toggle row -->
+    <div style="position:absolute;bottom:80px;left:0;right:0;padding:0 20px;z-index:2;display:flex;justify-content:space-between;align-items:center;">
+      <span style="color:white;font-size:16px;font-weight:600;">Enable Biometric</span>
+      <div onclick="showScreen('biometric')" data-tip="Use Face ID or fingerprint to log in" style="width:52px;height:30px;background:#4dd6d0;border-radius:15px;position:relative;cursor:pointer;">
+        <div style="width:26px;height:26px;background:white;border-radius:50%;position:absolute;top:2px;right:2px;box-shadow:0 1px 4px rgba(0,0,0,0.3);"></div>
+      </div>
+    </div>
+    <!-- GUIDE -->
+    <div class="guide" style="bottom:130px;">
+      <div class="guide-icon">🔐</div>
+      <div class="guide-body">
+        <div class="guide-step">Step 7 of 12 — Log In</div>
+        <div class="guide-msg">Type the <strong>PIN you set</strong> during registration into the field above, then tap the <strong>LOG IN</strong> button. Alternatively, tap the <strong>Enable Biometric</strong> toggle to log in with Face ID or fingerprint.</div>
+      
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+    </div>
+    <div style="position:absolute;bottom:50px;width:100%;text-align:center;z-index:2;">
+      <div style="color:rgba(255,255,255,0.4);font-size:12px;">App Version 6.9.0</div>
+    </div>
+  </div>
+
+  <!-- ===== HOME SCREEN ===== -->
+  <div id="home" class="screen">
+    <div class="status-bar status-light">
+      <span class="time">15:57</span>
+      <div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">33</div></div>
+    </div>
+
+    <div class="home-scroll">
+
+      <!-- Top promo banner (filler) -->
+      <div style="background:#fff5f5;padding:14px 16px 14px;position:relative;">
+        <div style="position:absolute;top:10px;left:14px;">
+          <div style="position:relative;display:inline-block;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.8"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <div style="position:absolute;top:-4px;right:-4px;background:#E31B23;color:white;border-radius:50%;width:16px;height:16px;font-size:8px;display:flex;align-items:center;justify-content:center;font-weight:700;">37</div>
+          </div>
+        </div>
+        <button style="position:absolute;top:8px;right:10px;width:28px;height:28px;border-radius:6px;background:#E31B23;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:white;font-size:14px;font-weight:700;">✕</button>
+        <div style="display:flex;align-items:center;gap:12px;padding-left:44px;padding-right:36px;">
+          <div style="flex:1;">
+            <div style="font-size:17px;font-weight:800;color:#111;line-height:1.3;">Special offer on your next activity</div>
+            <div style="font-size:13px;color:#555;margin-top:4px;line-height:1.4;">Enjoy exclusive discounts on selected services &amp; more with PayLah!.</div>
+            <div style="font-size:11px;color:#aaa;margin-top:6px;">Valid till 30 Jun 2026. T&Cs apply.</div>
+          </div>
+          <div style="width:80px;height:72px;border-radius:10px;background:linear-gradient(135deg,#667eea,#764ba2);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <div style="color:white;font-size:22px;font-weight:900;text-align:center;line-height:1.1;">50%<br><span style="font-size:9px;font-weight:600;opacity:0.9;letter-spacing:0.3px;">SPECIAL OFFER</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Red Wallet Card -->
+      <div class="red-card" style="border-radius:0;margin:0;">
+        <div class="card-top-row">
+          <div>
+            <div class="card-label">AUTO DEBIT ON</div>
+            <div class="card-amount">SGD 0.00</div>
+          </div>
+          <button class="manage-btn" onclick="showScreen('manage')" data-tip="Top up, withdraw or manage your auto-debit wallet">Manage</button>
+        </div>
+        <div class="card-actions">
+          <button class="card-action" onclick="showScreen('pay')" data-tip="Send money to a contact or phone number">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <span>Pay</span>
+          </button>
+          <button class="card-action" onclick="showScreen('scan')" data-tip="Scan a merchant's QR code to pay">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3M17 17h3v3M14 20h3"/></svg>
+            <span>Scan</span>
+          </button>
+          <button class="card-action" onclick="showScreen('request')" data-tip="Request money from someone">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="9" y1="10" x2="9" y2="10" stroke-width="3" stroke-linecap="round"/><line x1="12" y1="10" x2="12" y2="10" stroke-width="3" stroke-linecap="round"/><line x1="15" y1="10" x2="15" y2="10" stroke-width="3" stroke-linecap="round"/></svg>
+            <span>Request</span>
+          </button>
+          <button class="card-action" onclick="showScreen('my-qr')" data-tip="Show your personal QR code to receive payments">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3M17 17h3v3M14 20h3"/></svg>
+            <span>My QR</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Rewards banner (filler) -->
+      <div class="rewards-banner" onclick="navTo(null,'rewards')" style="cursor:pointer;border-radius:0;margin:0;">
+        <div>
+          <div class="rewards-label">REWARDS</div>
+          <div class="rewards-text">Redeem vouchers, check your rewards points,<br>offset your transactions and more</div>
+        </div>
+        <span class="rewards-arrow">›</span>
+      </div>
+
+      <!-- Categories (filler) -->
+      <div class="categories">
+        <button class="cat-btn" onclick="navTo(null,'rewards')" data-tip="Browse flash deals and limited-time offers">
+          <div class="cat-icon-wrap">
+            <div class="cat-icon">🛍️</div>
+            <div class="cat-badge">NEW</div>
+          </div>
+          <span class="cat-label">Flash Deals</span>
+        </button>
+        <button class="cat-btn" onclick="navTo(null,'rewards')" data-tip="Discover travel deals and flight offers">
+          <div class="cat-icon-wrap"><div class="cat-icon">✈️</div></div>
+          <span class="cat-label">Travel</span>
+        </button>
+        <button class="cat-btn" onclick="navTo(null,'rewards')" data-tip="Mobile top-ups and digital services">
+          <div class="cat-icon-wrap"><div class="cat-icon">📱</div></div>
+          <span class="cat-label">Mobile<br>Services</span>
+        </button>
+        <button class="cat-btn" onclick="navTo(null,'more')" data-tip="See all available categories">
+          <div class="cat-icon-wrap">
+            <div class="cat-icon" style="font-size:20px;color:#E31B23;">⌄</div>
+          </div>
+          <span class="cat-label">More</span>
+        </button>
+      </div>
+
+      <!-- Deals You'll Love (filler) -->
+      <div class="deals-section">
+        <div class="deals-header">
+          <span class="deals-title">Deals You'll Love</span>
+          <button class="see-all" onclick="navTo(null,'rewards')" data-tip="See all available deals and promotions">See All ›</button>
+        </div>
+        <div class="deal-card" onclick="navTo(null,'rewards')" style="cursor:pointer;">
+          <div style="background:linear-gradient(135deg,#c0392b 0%,#8e1a10 60%,#5a0a08 100%);padding:24px 20px 20px;display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;">
+            <div style="position:absolute;right:-10px;top:-10px;width:120px;height:120px;background:rgba(255,255,255,0.06);border-radius:50%;"></div>
+            <div style="z-index:1;">
+              <div style="font-size:13px;font-weight:700;color:rgba(255,255,255,0.85);margin-bottom:4px;">Sample Partner</div>
+              <div style="font-size:18px;font-weight:800;color:white;line-height:1.2;">Enjoy up to 30% off<br>selected categories</div>
+              <div style="font-size:11px;color:rgba(255,255,255,0.7);margin-top:8px;">Redeem with PayLah! — T&Cs apply.</div>
+            </div>
+            <div style="font-size:52px;z-index:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,0.3));">🎁</div>
+          </div>
+          <div class="deal-dots" style="background:#f0ede8;">
+            <div class="dot" style="width:8px;background:#ccc"></div>
+            <div class="dot" style="width:8px;background:#ccc"></div>
+            <div class="dot" style="width:8px;background:#ccc"></div>
+            <div class="dot" style="width:8px;background:#ccc"></div>
+            <div class="dot" style="width:24px;background:#E31B23"></div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end home-scroll -->
+
+    <!-- GUIDE -->
+    <div class="guide">
+      <div class="guide-icon">🏠</div>
+      <div class="guide-body">
+        <div class="guide-step">Step 8 of 12 — Home Screen</div>
+        <div class="guide-msg">You're logged in! On the red wallet card, tap <strong>Pay</strong> to send money using a mobile number, or <strong>Scan</strong> to pay a merchant by scanning their QR code.</div>
+      
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+    </div>
+
+    <!-- Bottom Nav -->
+    <div class="bottom-nav">
+      <button class="nav-btn active" onclick="navTo(this,'home')" data-tip="Home — your wallet &amp; quick actions">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="#E31B23" stroke="#E31B23" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22" fill="white" stroke="#E31B23"/>
+        </svg>
+        <span>Home</span>
+      </button>
+      <button class="nav-btn" onclick="navTo(this,'history')" data-tip="History — view past transactions">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>History</span>
+      </button>
+      <button class="nav-btn" onclick="navTo(this,'rewards')" data-tip="Rewards — redeem points &amp; vouchers">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
+          <polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/>
+          <line x1="12" y1="22" x2="12" y2="7"/>
+          <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
+          <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+        </svg>
+        <span>Rewards</span>
+      </button>
+      <button class="nav-btn" onclick="navTo(this,'more')" data-tip="More — settings, profile &amp; help">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2">
+          <circle cx="5" cy="12" r="1.5" fill="#888"/>
+          <circle cx="12" cy="12" r="1.5" fill="#888"/>
+          <circle cx="19" cy="12" r="1.5" fill="#888"/>
+        </svg>
+        <span>More</span>
+      </button>
+    </div>
+  </div><!-- end home -->
+
+  <!-- ===== PAY SCREEN ===== -->
+  <div id="pay" class="screen">
+    <div class="status-bar status-light">
+      <span class="time">16:07</span>
+      <div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">32</div></div>
+    </div>
+
+    <div class="pay-header">
+      <button class="pay-back" onclick="showScreen('home')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.5" stroke-linecap="round">
+          <polyline points="15 18 9 12 15 6"/>
+        </svg>
+      </button>
+      <div class="pay-search-bar" style="position:relative;">
+        <!-- SG flag + prefix -->
+        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;padding-right:8px;border-right:1px solid #e0e0e0;margin-right:4px;">
+          <span style="font-size:14px;">🇸🇬</span>
+          <span style="font-size:13px;color:#555;font-weight:600;">+65</span>
+        </div>
+        <input id="payInput" type="tel" placeholder="Enter mobile number"
+          oninput="handlePayInput(this.value)"
+          style="border:none;outline:none;font-size:14px;color:#333;background:transparent;flex:1;font-family:inherit;min-width:0;"/>
+        <div class="paynow-badge">
+          <span class="sup">supports</span>
+          <span class="logo">PAYN<span style="color:#E31B23">⊙</span>W</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pay-tabs">
+      <button class="pay-tab active" onclick="setPayTab(this)">Mobile</button>
+      <button class="pay-tab" onclick="setPayTab(this)">UEN</button>
+      <button class="pay-tab" onclick="setPayTab(this)">VPA</button>
+    </div>
+
+    <!-- Empty state (shown when no input) -->
+    <div id="pay-empty-state" class="pay-empty">
+      <div class="pay-ghost-cards">
+        <div class="pay-ghost-card">
+          <div class="ghost-avatar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#bbb"><circle cx="12" cy="8" r="5"/><path d="M3 21 Q3 14 12 14 Q21 14 21 21Z"/></svg>
+          </div>
+          <div class="ghost-lines">
+            <div class="ghost-line" style="width:80%"></div>
+            <div class="ghost-line" style="width:55%"></div>
+          </div>
+        </div>
+        <div class="pay-ghost-card">
+          <div class="ghost-avatar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="#bbb"><circle cx="12" cy="8" r="5"/><path d="M3 21 Q3 14 12 14 Q21 14 21 21Z"/></svg>
+          </div>
+          <div class="ghost-lines">
+            <div class="ghost-line" style="width:70%"></div>
+            <div class="ghost-line" style="width:45%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="pay-empty-title">Connect Your Contacts</div>
+      <div class="pay-empty-text">Pay people you know easily by<br>connecting your phone contacts with<br>your PayLah! contact list.</div>
+      <button class="connect-btn">CONNECT CONTACTS</button>
+    </div>
+
+    <!-- Result state (shown when number typed) -->
+    <div id="pay-result-state" style="display:none;flex:1;flex-direction:column;padding:16px;">
+
+      <!-- Number result row -->
+      <div id="pay-result-row" style="background:white;border-radius:12px;padding:16px;display:flex;align-items:center;gap:14px;box-shadow:0 1px 6px rgba(0,0,0,0.08);cursor:pointer;" onclick="goToPayAmount()">
+        <div style="width:48px;height:48px;border-radius:50%;background:#e8e8e8;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="#aaa"><circle cx="12" cy="8" r="5"/><path d="M3 21 Q3 14 12 14 Q21 14 21 21Z"/></svg>
+        </div>
+        <div style="flex:1;">
+          <div id="pay-result-number" style="font-size:16px;font-weight:700;color:#111;"></div>
+          <div style="font-size:13px;color:#aaa;margin-top:2px;">Mobile Number</div>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+
+      <!-- Hint text -->
+      <div style="text-align:center;margin-top:20px;font-size:13px;color:#bbb;line-height:1.6;">
+        Tap the contact above to proceed<br>with payment
+      </div>
+    </div>
+
+    <!-- GUIDE -->
+    <div class="guide no-nav">
+      <div class="guide-icon">⌨️</div>
+      <div class="guide-body">
+        <div class="guide-step">Step 9 of 12 — Enter Recipient</div>
+        <div class="guide-msg">Type an <strong>8-digit Singapore mobile number</strong> in the search bar at the top. Once a contact card appears below, tap it to proceed to the payment amount screen.</div>
+      
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+    </div>
+  </div>
+
+  <!-- ===== PAY AMOUNT SCREEN ===== -->
+  <div id="pay-amount" class="screen" style="background:#f0f2f5;flex-direction:column;">
+    <div class="status-bar status-light">
+      <span class="time">16:40</span>
+      <div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">26</div></div>
+    </div>
+    <div style="padding-top:44px;display:flex;flex-direction:column;height:100%;overflow-y:auto;">
+
+      <!-- Header -->
+      <div style="display:flex;align-items:center;justify-content:center;padding:14px 16px;background:white;position:relative;">
+        <button onclick="showScreen('pay')" style="background:none;border:none;cursor:pointer;position:absolute;left:14px;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span style="font-size:17px;font-weight:700;color:#111;">Pay</span>
+      </div>
+
+      <!-- Recipient card -->
+      <div style="background:white;margin-top:2px;padding:16px 20px;display:flex;align-items:center;gap:14px;">
+        <div id="pa-avatar" style="width:52px;height:52px;border-radius:50%;background:#f4a896;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:white;flex-shrink:0;">J</div>
+        <div style="flex:1;">
+          <div id="pa-name" style="font-size:16px;font-weight:700;color:#111;">Ravi S.</div>
+          <div style="font-size:13px;color:#888;margin-top:2px;">PayLah! <span id="pa-number">87345290</span></div>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#bbb" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+
+      <!-- Dark SGD amount banner -->
+      <div style="background:#1e2a3a;padding:18px 20px 22px;position:relative;overflow:hidden;">
+        <!-- subtle wavy pattern overlay -->
+        <svg style="position:absolute;inset:0;width:100%;height:100%;opacity:0.07;" viewBox="0 0 390 90" preserveAspectRatio="none">
+          <path d="M0 30 Q40 10 80 30 Q120 50 160 30 Q200 10 240 30 Q280 50 320 30 Q360 10 390 30 L390 90 L0 90Z" fill="white"/>
+          <path d="M0 50 Q40 30 80 50 Q120 70 160 50 Q200 30 240 50 Q280 70 320 50 Q360 30 390 50 L390 90 L0 90Z" fill="white"/>
+        </svg>
+        <div style="font-size:12px;color:rgba(255,255,255,0.6);font-weight:500;letter-spacing:0.5px;margin-bottom:6px;position:relative;">Amount In</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;position:relative;">
+          <span style="font-size:30px;font-weight:700;color:white;letter-spacing:1px;">SGD</span>
+          <div style="display:flex;align-items:center;gap:0;">
+            <input id="amountInput" type="text" inputmode="decimal" placeholder="0.00"
+              value=""
+              style="font-size:36px;font-weight:700;color:white;border:none;outline:none;background:transparent;font-family:inherit;text-align:right;width:160px;caret-color:white;"
+              oninput="updateAmountDisplay(this.value)"
+              onfocus="this.style.borderBottom='2px solid rgba(255,255,255,0.5)'"
+              onblur="this.style.borderBottom='none'"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Message field -->
+      <div style="background:white;margin-top:2px;padding:16px 20px;">
+        <input type="text" placeholder="Message" id="payMessage"
+          style="width:100%;font-size:16px;color:#333;border:none;outline:none;background:transparent;font-family:inherit;"/>
+      </div>
+
+      <!-- Spacer -->
+      <div style="flex:1;min-height:24px;"></div>
+
+      <!-- eGift section -->
+      <div style="background:white;margin-top:2px;padding:16px 20px 20px;">
+        <div style="font-size:12px;color:#888;font-weight:600;letter-spacing:0.5px;margin-bottom:12px;">SEND AS EGIFT:</div>
+        <div style="display:flex;gap:10px;margin-bottom:14px;">
+          <button style="display:flex;align-items:center;gap:8px;border:1px solid #ddd;border-radius:8px;padding:10px 14px;background:white;font-size:13px;color:#333;font-family:inherit;cursor:pointer;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            Take Photo
+          </button>
+          <button style="display:flex;align-items:center;gap:8px;border:1px solid #ddd;border-radius:8px;padding:10px 14px;background:white;font-size:13px;color:#333;font-family:inherit;cursor:pointer;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="3 9 9 9 9 3"/><polyline points="21 15 15 15 15 21"/></svg>
+            Photo Album
+          </button>
+        </div>
+        <!-- CNY Stickers -->
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">
+          <div onclick="selectSticker(this)" style="border:2px solid #eee;border-radius:10px;padding:8px;text-align:center;cursor:pointer;background:white;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:28px;">🧧</div>
+          <div onclick="selectSticker(this)" style="border:2px solid #eee;border-radius:10px;padding:8px;text-align:center;cursor:pointer;background:white;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:28px;">🦁</div>
+          <div onclick="selectSticker(this)" style="border:2px solid #eee;border-radius:10px;padding:8px;text-align:center;cursor:pointer;background:white;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:28px;">👘</div>
+          <div onclick="selectSticker(this)" style="border:2px solid #eee;border-radius:10px;padding:8px;text-align:center;cursor:pointer;background:white;aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:28px;">🎊</div>
+        </div>
+      </div>
+
+      <!-- NEXT button -->
+      <div style="padding:16px 20px 24px;background:#f0f2f5;">
+        <div class="guide no-nav" style="position:relative;bottom:auto;margin-bottom:12px;pointer-events:none;">
+          <div class="guide-icon">💰</div>
+          <div class="guide-body">
+            <div class="guide-step">Step 10 of 12 — Enter Amount</div>
+            <div class="guide-msg">Tap the <strong>SGD amount field</strong> and type how much to send. Optionally add a <strong>Message</strong> or pick an eGift sticker. Tap <strong>NEXT</strong> when ready.</div>
+          
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+        </div>
+        <button id="payNextBtn" onclick="goToConfirm()"
+          style="width:100%;padding:18px;border:none;border-radius:32px;font-size:16px;font-weight:700;letter-spacing:1px;color:white;background:#e8607a;cursor:pointer;font-family:inherit;">
+          NEXT
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== PAY CONFIRM SCREEN ===== -->
+  <div id="pay-confirm" class="screen" style="background:#f5f5f5;">
+    <div class="status-bar status-light">
+      <span class="time">16:07</span>
+      <div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">32</div></div>
+    </div>
+    <div style="padding-top:44px;display:flex;flex-direction:column;height:100%;">
+      <div style="display:flex;align-items:center;padding:14px 16px;background:white;border-bottom:1px solid #eee;gap:12px;">
+        <button onclick="showScreen('pay-amount')" style="background:none;border:none;cursor:pointer;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <span style="font-size:17px;font-weight:700;color:#111;">Confirm Payment</span>
+      </div>
+
+      <!-- Summary card -->
+      <div style="background:white;margin:16px;border-radius:16px;padding:24px;box-shadow:0 2px 12px rgba(0,0,0,0.08);">
+        <div style="text-align:center;margin-bottom:20px;">
+          <div style="width:60px;height:60px;border-radius:50%;background:#e8e8e8;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="#aaa"><circle cx="12" cy="8" r="5"/><path d="M3 21 Q3 14 12 14 Q21 14 21 21Z"/></svg>
+          </div>
+          <div style="font-size:15px;font-weight:700;color:#111;" id="confirm-number">—</div>
+          <div style="font-size:12px;color:#aaa;margin-top:2px;">PayLah! User</div>
+        </div>
+        <div style="height:1px;background:#f0f0f0;margin-bottom:20px;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span style="font-size:14px;color:#888;">Amount</span>
+          <span style="font-size:20px;font-weight:800;color:#E31B23;" id="confirm-amount">SGD 0.00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:14px;color:#888;">From</span>
+          <span style="font-size:14px;font-weight:600;color:#333;">Auto Debit Wallet</span>
+        </div>
+      </div>
+
+      <div style="flex:1;"></div>
+
+      <div style="padding:16px;">
+        <div class="guide no-nav" style="position:relative;bottom:auto;margin-bottom:12px;pointer-events:none;">
+          <div class="guide-icon">🔍</div>
+          <div class="guide-body">
+            <div class="guide-step">Step 11 of 12 — Review Payment</div>
+            <div class="guide-msg">Check the <strong>recipient name</strong> and <strong>amount</strong> carefully. If everything looks correct, tap <strong>CONFIRM & PAY</strong> to complete the transfer.</div>
+          
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+        </div>
+        <button onclick="goToSuccess()"
+          style="width:100%;padding:18px;border:none;border-radius:12px;font-size:16px;font-weight:700;letter-spacing:0.5px;color:white;background:#E31B23;cursor:pointer;font-family:inherit;">
+          CONFIRM & PAY
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PAY SUCCESS SCREEN ===== -->
+  <div id="pay-success" class="screen" style="background:#f5f5f5;">
+    <div class="status-bar status-light">
+      <span class="time">16:07</span>
+      <div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">32</div></div>
+    </div>
+    <div style="padding-top:44px;display:flex;flex-direction:column;height:100%;align-items:center;justify-content:center;padding:44px 24px 40px;">
+      <!-- Success tick -->
+      <div style="width:90px;height:90px;border-radius:50%;background:#4caf50;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 24px rgba(76,175,80,0.4);margin-bottom:24px;">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div style="font-size:22px;font-weight:800;color:#111;margin-bottom:8px;">Payment Sent!</div>
+      <div style="font-size:28px;font-weight:800;color:#E31B23;margin-bottom:6px;" id="success-amount">SGD 0.00</div>
+      <div style="font-size:14px;color:#aaa;margin-bottom:40px;" id="success-number">—</div>
+
+      <div style="background:white;border-radius:16px;padding:20px;width:100%;box-shadow:0 2px 12px rgba(0,0,0,0.08);margin-bottom:24px;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:12px;">
+          <span style="font-size:13px;color:#aaa;">Reference No.</span>
+          <span style="font-size:13px;font-weight:600;color:#333;" id="success-ref">PL2024031100001</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <span style="font-size:13px;color:#aaa;">Date &amp; Time</span>
+          <span style="font-size:13px;font-weight:600;color:#333;" id="success-time">11 Mar 2024, 16:07</span>
+        </div>
+      </div>
+
+      <button onclick="showScreen('home')"
+        style="width:100%;padding:18px;border:none;border-radius:12px;font-size:16px;font-weight:700;color:white;background:#E31B23;cursor:pointer;font-family:inherit;">
+        DONE
+      </button>
+      <div class="guide no-nav" style="position:relative;bottom:auto;margin-top:16px;pointer-events:none;">
+        <div class="guide-icon">🎊</div>
+        <div class="guide-body">
+          <div class="guide-step">Step 12 of 12 — Payment Complete!</div>
+          <div class="guide-msg">Well done! You've completed a PayLah! transfer. Take note of the <strong>reference number</strong> — in real life, this is your proof of payment. Tap <strong>DONE</strong> to return home.</div>
+        
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ===== SCAN SCREEN ===== -->
+  <div id="scan" class="screen">
+    <div class="status-bar status-dark">
+      <span class="time">16:11</span>
+      <div class="icons"><span>🔇</span><span>📶</span><div class="battery" style="background:white;color:#111">31</div></div>
+    </div>
+
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:54px 20px 12px;background:white;border-bottom:1px solid #eee;position:relative;z-index:2;">
+      <button onclick="showScreen('home')" data-tip="Close and return to Home" style="background:none;border:none;cursor:pointer;color:#E31B23;font-size:20px;display:flex;align-items:center;">✕</button>
+      <span style="font-size:17px;font-weight:700;color:#111;">Scan QR Code</span>
+      <button onclick="showScreen('album')" data-tip="Choose a saved QR code from your photo album" style="background:none;border:none;cursor:pointer;color:#E31B23;font-size:15px;font-weight:600;">Album</button>
+    </div>
+
+    <!-- Camera Viewfinder - realistic merchant scene -->
+    <div style="flex:1;background:#1a1208;position:relative;overflow:hidden;">
+
+      <!-- Shop background: warm tile floor + wall -->
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,#2a1f0e 0%,#3d2e15 30%,#4a3820 60%,#5a4828 100%);"></div>
+
+      <!-- Back wall -->
+      <div style="position:absolute;top:0;left:0;right:0;height:55%;background:linear-gradient(180deg,#3a2c14 0%,#4a3820 100%);"></div>
+
+      <!-- Wall tiles texture -->
+      <svg style="position:absolute;top:0;left:0;width:100%;height:55%;opacity:0.15" viewBox="0 0 370 280" preserveAspectRatio="none">
+        <defs><pattern id="tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="none" stroke="#fff" stroke-width="0.5"/></pattern></defs>
+        <rect width="370" height="280" fill="url(#tile)"/>
+      </svg>
+
+      <!-- Counter / shelf -->
+      <div style="position:absolute;top:42%;left:0;right:0;height:18%;background:linear-gradient(180deg,#6b4f22 0%,#5a3f18 100%);border-top:3px solid #8b6a35;"></div>
+      <!-- Counter edge highlight -->
+      <div style="position:absolute;top:42%;left:0;right:0;height:4px;background:linear-gradient(90deg,rgba(255,220,100,0.3),rgba(255,220,100,0.6),rgba(255,220,100,0.3));"></div>
+
+      <!-- Floor -->
+      <div style="position:absolute;bottom:0;left:0;right:0;height:42%;background:linear-gradient(180deg,#3a2c10 0%,#2a1e08 100%);"></div>
+      <!-- Floor tiles -->
+      <svg style="position:absolute;bottom:0;left:0;width:100%;height:42%;opacity:0.2" viewBox="0 0 370 200" preserveAspectRatio="none">
+        <defs><pattern id="ftile" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="50" height="50" fill="none" stroke="#fff" stroke-width="0.5"/></pattern></defs>
+        <rect width="370" height="200" fill="url(#ftile)"/>
+      </svg>
+
+      <!-- Ambient light from above -->
+      <div style="position:absolute;top:0;left:20%;right:20%;height:30%;background:radial-gradient(ellipse,rgba(255,220,150,0.15) 0%,transparent 70%);"></div>
+
+      <!-- Product on counter (blurry background items) -->
+      <div style="position:absolute;top:28%;left:18%;width:30px;height:55px;background:linear-gradient(180deg,#c8e6c9,#81c784);border-radius:4px 4px 2px 2px;opacity:0.7;"></div>
+      <div style="position:absolute;top:26%;left:24%;width:25px;height:60px;background:linear-gradient(180deg,#ffcc80,#ffa726);border-radius:4px 4px 2px 2px;opacity:0.6;"></div>
+      <div style="position:absolute;top:30%;right:22%;width:35px;height:50px;background:linear-gradient(180deg,#ef9a9a,#e53935);border-radius:4px 4px 2px 2px;opacity:0.6;"></div>
+      <div style="position:absolute;top:27%;right:14%;width:22px;height:58px;background:linear-gradient(180deg,#b39ddb,#7e57c2);border-radius:4px 4px 2px 2px;opacity:0.5;"></div>
+
+      <!-- QR STICKER STAND - main focus -->
+      <div onclick="selectMerchantQR('Uncle Kopitiam','UEN: 53123456M','#f4a896')" style="position:absolute;top:30%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 8px 20px rgba(0,0,0,0.6));cursor:pointer;">
+
+        <!-- Sticker card -->
+        <div style="width:148px;background:white;border-radius:10px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.5);">
+
+          <!-- Red top header -->
+          <div style="background:#E31B23;padding:7px 8px 5px;text-align:center;">
+            <div style="font-family:'Brush Script MT','Dancing Script',cursive;font-size:13px;color:white;letter-spacing:0.5px;">PayLah!</div>
+            <div style="font-size:7px;color:rgba(255,255,255,0.85);margin-top:1px;letter-spacing:0.3px;">SCAN TO PAY</div>
+          </div>
+
+          <!-- Merchant name band -->
+          <div style="background:#fff8f0;padding:4px 6px;text-align:center;border-bottom:1px solid #ffe0cc;">
+            <div style="font-size:8px;font-weight:800;color:#333;letter-spacing:0.3px;">UNCLE KOPITIAM</div>
+            <div style="font-size:6.5px;color:#888;">Traditional Coffee &amp; Toast</div>
+          </div>
+
+          <!-- QR Code area -->
+          <div style="padding:10px 10px 6px;display:flex;flex-direction:column;align-items:center;background:white;">
+            <!-- Actual QR-like SVG -->
+            <svg width="108" height="108" viewBox="0 0 108 108" style="display:block;">
+              <!-- White background -->
+              <rect width="108" height="108" fill="white"/>
+              <!-- Outer quiet zone -->
+              <rect x="4" y="4" width="100" height="100" fill="white" stroke="#eee" stroke-width="0.5"/>
+
+              <!-- Top-left finder pattern -->
+              <rect x="8" y="8" width="26" height="26" rx="3" fill="#111"/>
+              <rect x="11" y="11" width="20" height="20" rx="2" fill="white"/>
+              <rect x="14" y="14" width="14" height="14" rx="1" fill="#111"/>
+
+              <!-- Top-right finder pattern -->
+              <rect x="74" y="8" width="26" height="26" rx="3" fill="#111"/>
+              <rect x="77" y="11" width="20" height="20" rx="2" fill="white"/>
+              <rect x="80" y="14" width="14" height="14" rx="1" fill="#111"/>
+
+              <!-- Bottom-left finder pattern -->
+              <rect x="8" y="74" width="26" height="26" rx="3" fill="#111"/>
+              <rect x="11" y="77" width="20" height="20" rx="2" fill="white"/>
+              <rect x="14" y="80" width="14" height="14" rx="1" fill="#111"/>
+
+              <!-- Timing patterns -->
+              <rect x="38" y="8" width="3" height="3" fill="#111"/>
+              <rect x="44" y="8" width="3" height="3" fill="#111"/>
+              <rect x="50" y="8" width="3" height="3" fill="#111"/>
+              <rect x="56" y="8" width="3" height="3" fill="#111"/>
+              <rect x="62" y="8" width="3" height="3" fill="#111"/>
+              <rect x="38" y="74" width="3" height="3" fill="#111"/>
+              <rect x="44" y="74" width="3" height="3" fill="#111"/>
+              <rect x="50" y="74" width="3" height="3" fill="#111"/>
+              <rect x="56" y="74" width="3" height="3" fill="#111"/>
+              <rect x="62" y="74" width="3" height="3" fill="#111"/>
+              <rect x="8" y="38" width="3" height="3" fill="#111"/>
+              <rect x="8" y="44" width="3" height="3" fill="#111"/>
+              <rect x="8" y="50" width="3" height="3" fill="#111"/>
+              <rect x="8" y="56" width="3" height="3" fill="#111"/>
+              <rect x="8" y="62" width="3" height="3" fill="#111"/>
+              <rect x="74" y="38" width="3" height="3" fill="#111"/>
+              <rect x="74" y="44" width="3" height="3" fill="#111"/>
+              <rect x="74" y="50" width="3" height="3" fill="#111"/>
+              <rect x="74" y="56" width="3" height="3" fill="#111"/>
+              <rect x="74" y="62" width="3" height="3" fill="#111"/>
+
+              <!-- Data modules (random-looking but symmetric) -->
+              <rect x="38" y="38" width="3" height="3" fill="#111"/>
+              <rect x="44" y="38" width="3" height="3" fill="#111"/>
+              <rect x="50" y="38" width="3" height="3" fill="#111"/>
+              <rect x="38" y="44" width="3" height="3" fill="#111"/>
+              <rect x="50" y="44" width="3" height="3" fill="#111"/>
+              <rect x="56" y="44" width="3" height="3" fill="#111"/>
+              <rect x="62" y="44" width="3" height="3" fill="#111"/>
+              <rect x="44" y="50" width="3" height="3" fill="#111"/>
+              <rect x="56" y="50" width="3" height="3" fill="#111"/>
+              <rect x="38" y="56" width="3" height="3" fill="#111"/>
+              <rect x="44" y="56" width="3" height="3" fill="#111"/>
+              <rect x="62" y="56" width="3" height="3" fill="#111"/>
+              <rect x="50" y="62" width="3" height="3" fill="#111"/>
+              <rect x="56" y="62" width="3" height="3" fill="#111"/>
+              <rect x="38" y="62" width="3" height="3" fill="#111"/>
+              <rect x="68" y="38" width="3" height="3" fill="#111"/>
+              <rect x="68" y="50" width="3" height="3" fill="#111"/>
+              <rect x="68" y="62" width="3" height="3" fill="#111"/>
+              <rect x="80" y="38" width="3" height="3" fill="#111"/>
+              <rect x="86" y="38" width="3" height="3" fill="#111"/>
+              <rect x="92" y="38" width="3" height="3" fill="#111"/>
+              <rect x="80" y="44" width="3" height="3" fill="#111"/>
+              <rect x="92" y="44" width="3" height="3" fill="#111"/>
+              <rect x="86" y="50" width="3" height="3" fill="#111"/>
+              <rect x="80" y="56" width="3" height="3" fill="#111"/>
+              <rect x="86" y="56" width="3" height="3" fill="#111"/>
+              <rect x="92" y="50" width="3" height="3" fill="#111"/>
+              <rect x="92" y="62" width="3" height="3" fill="#111"/>
+              <rect x="80" y="62" width="3" height="3" fill="#111"/>
+              <rect x="38" y="80" width="3" height="3" fill="#111"/>
+              <rect x="44" y="86" width="3" height="3" fill="#111"/>
+              <rect x="50" y="80" width="3" height="3" fill="#111"/>
+              <rect x="56" y="86" width="3" height="3" fill="#111"/>
+              <rect x="62" y="80" width="3" height="3" fill="#111"/>
+              <rect x="68" y="86" width="3" height="3" fill="#111"/>
+              <rect x="68" y="80" width="3" height="3" fill="#111"/>
+              <rect x="62" y="92" width="3" height="3" fill="#111"/>
+              <rect x="50" y="92" width="3" height="3" fill="#111"/>
+              <rect x="38" y="92" width="3" height="3" fill="#111"/>
+              <rect x="80" y="80" width="3" height="3" fill="#111"/>
+              <rect x="86" y="80" width="3" height="3" fill="#111"/>
+              <rect x="92" y="80" width="3" height="3" fill="#111"/>
+              <rect x="80" y="86" width="3" height="3" fill="#111"/>
+              <rect x="92" y="86" width="3" height="3" fill="#111"/>
+              <rect x="86" y="92" width="3" height="3" fill="#111"/>
+
+              <!-- Centre DBS logo overlay -->
+              <rect x="46" y="46" width="16" height="16" rx="3" fill="white"/>
+              <rect x="48" y="48" width="12" height="12" rx="2" fill="#E31B23"/>
+              <text x="54" y="57" text-anchor="middle" font-size="7" font-weight="900" fill="white" font-family="Arial">DBS</text>
+            </svg>
+
+            <!-- PayNow logo row -->
+            <div style="display:flex;align-items:center;justify-content:center;gap:4px;margin-top:2px;margin-bottom:4px;">
+              <div style="font-size:7px;font-weight:800;color:#7B2D8B;letter-spacing:-0.3px;">PAYN<span style="color:#E31B23">⊙</span>W</div>
+              <div style="width:1px;height:10px;background:#ddd;"></div>
+              <div style="font-size:6.5px;color:#888;">UEN: 53123456M</div>
+            </div>
+          </div>
+
+          <!-- Bottom footer -->
+          <div style="background:#f8f8f8;padding:5px 8px;text-align:center;border-top:1px solid #eee;">
+            <div style="font-size:6.5px;color:#bbb;letter-spacing:0.2px;">Powered by DBS Bank Ltd</div>
+          </div>
+        </div>
+
+        <!-- Stand pole -->
+        <div style="width:6px;height:28px;background:linear-gradient(90deg,#888,#ccc,#888);border-radius:0 0 2px 2px;"></div>
+        <!-- Stand base -->
+        <div style="width:50px;height:6px;background:linear-gradient(180deg,#999,#777);border-radius:3px;"></div>
+      </div>
+
+      <!-- Scan overlay: corner brackets -->
+      <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+        <div style="width:200px;height:200px;position:relative;margin-top:-60px;">
+          <!-- corners -->
+          <div style="position:absolute;top:0;left:0;width:28px;height:28px;border-top:3px solid rgba(255,255,255,0.8);border-left:3px solid rgba(255,255,255,0.8);border-radius:3px 0 0 0;"></div>
+          <div style="position:absolute;top:0;right:0;width:28px;height:28px;border-top:3px solid rgba(255,255,255,0.8);border-right:3px solid rgba(255,255,255,0.8);border-radius:0 3px 0 0;"></div>
+          <div style="position:absolute;bottom:0;left:0;width:28px;height:28px;border-bottom:3px solid rgba(255,255,255,0.8);border-left:3px solid rgba(255,255,255,0.8);border-radius:0 0 0 3px;"></div>
+          <div style="position:absolute;bottom:0;right:0;width:28px;height:28px;border-bottom:3px solid rgba(255,255,255,0.8);border-right:3px solid rgba(255,255,255,0.8);border-radius:0 0 3px 0;"></div>
+          <!-- scan line animation -->
+          <div id="scanLine" style="position:absolute;left:4px;right:4px;height:2px;background:linear-gradient(90deg,transparent,rgba(227,27,35,0.9),transparent);top:10px;animation:scanAnim 2s ease-in-out infinite;"></div>
+        </div>
+      </div>
+
+      <!-- Dim overlay outside scan area -->
+      <div style="position:absolute;inset:0;background:rgba(0,0,0,0.35);pointer-events:none;
+        -webkit-mask:radial-gradient(ellipse 200px 200px at 50% 42%,transparent 99%,black 100%);
+        mask:radial-gradient(ellipse 200px 200px at 50% 42%,transparent 99%,black 100%);"></div>
+    </div>
+
+    <!-- Bottom info panel -->
+    <div style="background:white;padding:16px 24px 24px;text-align:center;border-top:1px solid #eee;">
+      <div style="font-size:17px;font-weight:700;color:#111;margin-bottom:8px;">Scan QR Code</div>
+      <div style="font-size:13px;color:#aaa;line-height:1.6;margin-bottom:8px;">Align camera with QR code to pay in SG, CN,<br>MY, TH and other countries worldwide.</div>
+      <div style="font-size:13px;color:#E31B23;font-weight:600;margin-bottom:10px;">See full list of supported QR codes</div>
+      <div class="guide no-nav" style="position:relative;bottom:auto;pointer-events:none;text-align:left;">
+        <div class="guide-icon">📷</div>
+        <div class="guide-body">
+          <div class="guide-step">Scan Screen — Alternative Step</div>
+          <div class="guide-msg">Tap the <strong>QR sticker on the counter</strong> above to simulate scanning it. Or tap <strong>Album</strong> at the top-right to pick a saved QR from your photo gallery.</div>
+        
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== REGISTER SCREEN (Image 2) ===== -->
+  <div id="register" class="screen" style="background:#f2f2f2;">
+    <div class="status-bar status-light">
+      <span class="time">16:21</span>
+      <div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">29</div></div>
+    </div>
+    <div style="padding:60px 24px 24px;flex:1;overflow-y:auto;">
+      <button onclick="showScreen('splash')" style="background:none;border:none;cursor:pointer;margin-bottom:28px;display:block;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E31B23" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div style="font-size:28px;font-weight:800;color:#222;line-height:1.2;margin-bottom:32px;">New to PayLah!?</div>
+
+      <!-- Option 1: digibank -->
+      <div onclick="showScreen('reg-digibank')" style="background:white;border-radius:12px;padding:18px 20px;display:flex;align-items:center;gap:16px;margin-bottom:12px;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,0.07);">
+        <div style="width:52px;height:52px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <!-- DBS + POSB mini icons -->
+          <svg width="32" height="20" viewBox="0 0 32 20">
+            <rect x="0" y="2" width="14" height="16" rx="3" fill="#E31B23"/>
+            <text x="7" y="14" text-anchor="middle" font-size="7" fill="white" font-weight="900" font-family="Arial">✕</text>
+            <rect x="18" y="2" width="14" height="16" rx="3" fill="#1a3a6b"/>
+            <text x="25" y="14" text-anchor="middle" font-size="9" fill="white" font-weight="900" font-family="Arial">❋</text>
+          </svg>
+        </div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#111;margin-bottom:4px;">Register via digibank</div>
+          <div style="font-size:13px;color:#888;line-height:1.4;">For applicants with DBS/POSB<br>bank account</div>
+        </div>
+      </div>
+
+      <!-- Option 2: Singpass -->
+      <div onclick="showScreen('reg-otp')" style="background:white;border-radius:12px;padding:18px 20px;display:flex;align-items:center;gap:16px;margin-bottom:12px;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,0.07);">
+        <div style="width:52px;height:52px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <div style="font-size:10px;font-weight:900;color:#E31B23;letter-spacing:-0.5px;border:2px solid #E31B23;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;">sing<br>pass</div>
+        </div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#111;margin-bottom:4px;">Register via Singpass</div>
+          <div style="font-size:13px;color:#888;line-height:1.4;">For Singaporeans or Permanent<br>Residents without DBS/POSB<br>bank account</div>
+        </div>
+      </div>
+
+      <!-- Option 3: Parent's Singpass -->
+      <div style="background:white;border-radius:12px;padding:18px 20px;display:flex;align-items:center;gap:16px;margin-bottom:24px;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,0.07);">
+        <div style="width:52px;height:52px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <div style="font-size:10px;font-weight:900;color:#E31B23;letter-spacing:-0.5px;border:2px solid #E31B23;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;">sing<br>pass</div>
+        </div>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#111;margin-bottom:4px;">Register via Parent's<br>Singpass</div>
+          <div style="font-size:13px;color:#888;">For applicants under 18 years old</div>
+        </div>
+      </div>
+
+      <div style="font-size:15px;color:#aaa;font-weight:500;">More Options &nbsp;></div>
+    </div>
+    <!-- GUIDE -->
+    <div class="guide no-nav">
+      <div class="guide-icon">📝</div>
+      <div class="guide-body">
+        <div class="guide-step">Step 2 of 12 — Choose Registration Method</div>
+        <div class="guide-msg">Tap <strong>Register via digibank</strong> if you have a DBS/POSB account. Otherwise tap <strong>Register via Singpass</strong>. For this simulation, both work!</div>
+      
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+    </div>
+  </div>
+
+  <!-- ===== REG STEP 1: Name + Phone ===== -->
+  <div id="reg-digibank" class="screen" style="background:linear-gradient(180deg,#4a3a5a 0%,#3a2a4a 40%,#2a1a3a 70%,#1a0a2a 100%);">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 70%,rgba(80,40,60,0.6) 0%,transparent 60%),radial-gradient(ellipse at 70% 40%,rgba(60,40,80,0.4) 0%,transparent 50%);"></div>
+    <div class="status-bar status-dark">
+      <span class="time">16:21</span>
+      <div class="icons"><span>🔇</span><span>📶</span><div class="battery">29</div></div>
+    </div>
+    <div style="position:relative;z-index:2;width:100%;padding-top:20px;">
+      <div style="display:flex;align-items:center;justify-content:center;padding:16px 20px;position:relative;">
+        <button onclick="showScreen('register')" style="position:absolute;left:20px;background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.8);font-size:20px;">‹</button>
+        <span style="font-family:'Brush Script MT','Dancing Script',cursive;font-size:26px;color:white;">PayLah!</span>
+      </div>
+      <div style="padding:20px 20px 0;">
+        <div style="color:white;font-size:15px;font-weight:700;margin-bottom:6px;text-align:center;">Step 1. Your Details</div>
+        <div style="color:rgba(255,255,255,0.6);font-size:13px;text-align:center;margin-bottom:24px;">Enter your name and mobile number</div>
+        <input id="reg-name-input" type="text" placeholder="Full name (e.g. Mei Ling Tan)" style="width:100%;padding:18px 16px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.5);border-radius:8px;font-size:15px;color:white;outline:none;font-family:inherit;margin-bottom:12px;" />
+        <div style="display:flex;align-items:center;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.5);border-radius:8px;overflow:hidden;margin-bottom:12px;">
+          <span style="padding:18px 14px;color:rgba(255,255,255,0.8);font-size:15px;border-right:1px solid rgba(255,255,255,0.3);white-space:nowrap;">🇸🇬 +65</span>
+          <input id="reg-phone-input" type="tel" placeholder="8-digit mobile number" style="flex:1;padding:18px 14px;background:transparent;border:none;font-size:15px;color:white;outline:none;font-family:inherit;" />
+        </div>
+      </div>
+    </div>
+    <div style="position:absolute;bottom:0;left:0;right:0;z-index:2;">
+      <div class="guide no-nav" style="position:relative;bottom:auto;margin:0 10px 10px;pointer-events:none;">
+        <div class="guide-icon">✍️</div>
+        <div class="guide-body">
+          <div class="guide-step">Step 3 of 12 — Your Details</div>
+          <div class="guide-msg">Type your <strong>full name</strong> and your <strong>8-digit Singapore mobile number</strong>. Then tap <strong>NEXT</strong> to receive a verification code.</div>
+        
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+      </div>
+      <button onclick="regStep1Next()" style="width:100%;padding:22px;background:#e8607a;border:none;color:white;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;font-family:inherit;">NEXT</button>
+    </div>
+  </div>
+  <div id="reg-otp" class="screen" style="background:linear-gradient(180deg,#4a3a5a 0%,#3a2a4a 40%,#2a1a3a 70%,#1a0a2a 100%);">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 70%,rgba(80,40,60,0.6) 0%,transparent 60%),radial-gradient(ellipse at 70% 40%,rgba(60,40,80,0.4) 0%,transparent 50%);"></div>
+    <div class="status-bar status-dark">
+      <span class="time">16:22</span>
+      <div class="icons"><span>🔇</span><span>📶</span><div class="battery">28</div></div>
+    </div>
+    <!-- Simulated SMS notification -->
+    <div id="reg-otp-notif" style="position:absolute;top:50px;left:12px;right:12px;z-index:50;background:rgba(240,240,240,0.95);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,0.3);">
+      <div style="width:32px;height:32px;border-radius:8px;background:#E31B23;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🏦</div>
+      <div style="flex:1;overflow:hidden;">
+        <span style="font-weight:700;font-size:12px;color:#111;">PayLah! </span>
+        <span style="font-size:12px;color:#666;">Your OTP is: <b>123456</b>. Valid 5 mins.</span>
+      </div>
+    </div>
+    <div style="position:relative;z-index:2;width:100%;padding-top:20px;">
+      <div style="display:flex;align-items:center;justify-content:center;padding:16px 20px;position:relative;">
+        <button onclick="showScreen('reg-digibank')" style="position:absolute;left:20px;background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.8);font-size:20px;">‹</button>
+        <span style="font-family:'Brush Script MT','Dancing Script',cursive;font-size:26px;color:white;">PayLah!</span>
+      </div>
+      <div style="padding:50px 20px 0;text-align:center;">
+        <div style="color:white;font-size:15px;font-weight:700;margin-bottom:8px;">Step 2. Verify Mobile Number</div>
+        <div id="reg-otp-hint" style="color:rgba(255,255,255,0.65);font-size:13px;margin-bottom:24px;">Enter 6-digit OTP sent to your number</div>
+        <input id="reg-otp-input" type="number" placeholder="6-digit OTP (hint: 123456)" style="width:100%;padding:18px 16px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.5);border-radius:8px;font-size:20px;color:white;outline:none;font-family:inherit;text-align:center;letter-spacing:6px;" />
+        <div style="text-align:center;margin-top:20px;color:rgba(255,255,255,0.7);font-size:14px;font-weight:600;letter-spacing:0.5px;">RESEND OTP</div>
+      </div>
+    </div>
+    <div style="position:absolute;bottom:0;left:0;right:0;z-index:2;">
+      <div class="guide no-nav" style="position:relative;bottom:auto;margin:0 10px 10px;pointer-events:none;">
+        <div class="guide-icon">📲</div>
+        <div class="guide-body">
+          <div class="guide-step">Step 4 of 12 — Verify OTP</div>
+          <div class="guide-msg">Check the notification — your OTP is <strong>123456</strong>. Type it in the box above and tap <strong>SUBMIT</strong> to verify your number.</div>
+        
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+      </div>
+      <button onclick="regOtpSubmit()" style="width:100%;padding:22px;background:#e8607a;border:none;color:white;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;font-family:inherit;">SUBMIT</button>
+    </div>
+  </div>
+
+  <!-- ===== REG STEP 3: Set PIN ===== -->
+  <div id="reg-email-otp" class="screen" style="background:linear-gradient(180deg,#4a3a5a 0%,#3a2a4a 40%,#2a1a3a 70%,#1a0a2a 100%);">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 70%,rgba(80,40,60,0.6) 0%,transparent 60%),radial-gradient(ellipse at 70% 40%,rgba(60,40,80,0.4) 0%,transparent 50%);"></div>
+    <div class="status-bar status-dark">
+      <span class="time">16:22</span>
+      <div class="icons"><span>🔇</span><span>📶</span><div class="battery">28</div></div>
+    </div>
+    <div style="position:relative;z-index:2;width:100%;padding-top:20px;">
+      <div style="display:flex;align-items:center;justify-content:center;padding:16px 20px;position:relative;">
+        <button onclick="showScreen('reg-otp')" style="position:absolute;left:20px;background:none;border:none;cursor:pointer;color:rgba(255,255,255,0.8);font-size:20px;">‹</button>
+        <span style="font-family:'Brush Script MT','Dancing Script',cursive;font-size:26px;color:white;">PayLah!</span>
+      </div>
+      <div style="padding:20px 20px 0;text-align:center;">
+        <div style="color:white;font-size:15px;font-weight:700;margin-bottom:6px;">Step 3. Create Your PIN</div>
+        <div style="color:rgba(255,255,255,0.6);font-size:13px;margin-bottom:28px;">You'll use this PIN every time you log in</div>
+        <input id="reg-pin1" type="password" inputmode="numeric" placeholder="Create a PIN (min. 6 digits)" maxlength="12"
+          style="width:100%;padding:18px 16px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.5);border-radius:8px;font-size:20px;color:white;outline:none;font-family:inherit;text-align:center;letter-spacing:4px;margin-bottom:14px;" />
+        <input id="reg-pin2" type="password" inputmode="numeric" placeholder="Confirm your PIN" maxlength="12"
+          style="width:100%;padding:18px 16px;background:rgba(255,255,255,0.15);border:1.5px solid rgba(255,255,255,0.5);border-radius:8px;font-size:20px;color:white;outline:none;font-family:inherit;text-align:center;letter-spacing:4px;" />
+        <div style="color:rgba(255,255,255,0.45);font-size:12px;margin-top:14px;line-height:1.5;">Use at least 6 digits. Do not share your PIN with anyone.</div>
+      </div>
+    </div>
+    <div style="position:absolute;bottom:0;left:0;right:0;z-index:2;">
+      <div class="guide no-nav" style="position:relative;bottom:auto;margin:0 10px 10px;pointer-events:none;">
+        <div class="guide-icon">🔒</div>
+        <div class="guide-body">
+          <div class="guide-step">Step 5 of 12 — Create Your PIN</div>
+          <div class="guide-msg">Choose a <strong>6-digit or longer PIN</strong> you can remember. Type it twice to confirm. This PIN keeps your account secure — don't share it with anyone.</div>
+        
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+      </div>
+      <button onclick="regSetPin()" style="width:100%;padding:22px;background:#e8607a;border:none;color:white;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;font-family:inherit;">CREATE PIN</button>
+    </div>
+  </div>
+
+  <!-- ===== REG SUCCESS ===== -->
+  <div id="reg-success" class="screen" style="background:linear-gradient(180deg,#4a3a5a 0%,#2a1a3a 100%);">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(100,60,120,0.5) 0%,transparent 70%);"></div>
+    <div class="status-bar status-dark"><span class="time">16:23</span><div class="icons"><span>🔇</span><span>📶</span><div class="battery">28</div></div></div>
+    <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:40px 32px;text-align:center;">
+      <div style="width:88px;height:88px;border-radius:50%;background:linear-gradient(135deg,#4dd6d0,#2abfb8);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 28px rgba(77,214,208,0.45);margin-bottom:28px;">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div style="font-family:'Brush Script MT','Dancing Script',cursive;font-size:30px;color:white;margin-bottom:16px;">PayLah!</div>
+      <div style="font-size:22px;font-weight:800;color:white;margin-bottom:10px;">Registration Complete!</div>
+      <div style="font-size:14px;color:rgba(255,255,255,0.75);line-height:1.6;margin-bottom:24px;">Your account has been created.<br>Log in with the PIN you just set.</div>
+      <div class="guide no-nav" style="position:relative;bottom:auto;margin-bottom:20px;pointer-events:none;">
+        <div class="guide-icon">🎉</div>
+        <div class="guide-body">
+          <div class="guide-step">Step 6 of 12 — Account Created</div>
+          <div class="guide-msg">You're registered! Tap <strong>PROCEED TO LOG IN</strong> and enter the PIN you just created to access your PayLah! account.</div>
+        
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+      </div>
+      <button onclick="showScreen('login')" style="width:100%;padding:18px;background:#e8607a;border:none;border-radius:12px;color:white;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;font-family:inherit;">PROCEED TO LOG IN</button>
+    </div>
+  </div>
+
+  <!-- ===== ALBUM / GALLERY SCREEN ===== -->
+  <div id="album" class="screen" style="background:#000;flex-direction:column;">
+    <div class="status-bar status-dark">
+      <span class="time">16:11</span>
+      <div class="icons"><span>🔇</span><span>📶</span><div class="battery" style="background:white;color:#111">31</div></div>
+    </div>
+
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:54px 20px 14px;background:#1a1a1a;border-bottom:1px solid #333;">
+      <button onclick="showScreen('scan')" style="background:none;border:none;cursor:pointer;color:#E31B23;font-size:15px;font-weight:600;font-family:inherit;">Cancel</button>
+      <span style="font-size:17px;font-weight:700;color:white;">Select QR Code</span>
+      <div style="width:50px;"></div>
+    </div>
+
+    <!-- Recents label -->
+    <div style="padding:14px 16px 8px;background:#111;">
+      <span style="font-size:13px;font-weight:700;color:#aaa;letter-spacing:0.5px;">RECENTS</span>
+    </div>
+
+    <!-- Photo grid -->
+    <div style="flex:1;overflow-y:auto;background:#111;padding:2px;">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:2px;">
+
+        <!-- QR 1: Uncle Kopitiam PayLah sticker -->
+        <div onclick="selectMerchantQR('Uncle Kopitiam','UEN: 53123456M','#f4a896')" style="aspect-ratio:1;background:#f5f5f0;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+          <div style="width:80%;height:80%;background:white;border-radius:6px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.2);display:flex;flex-direction:column;">
+            <div style="background:#E31B23;padding:3px 4px;text-align:center;">
+              <div style="font-family:'Brush Script MT','Dancing Script',cursive;font-size:7px;color:white;">PayLah!</div>
+              <div style="font-size:4px;color:rgba(255,255,255,0.85);">SCAN TO PAY</div>
+            </div>
+            <div style="padding:2px;background:#fff8f0;text-align:center;border-bottom:0.5px solid #ffe0cc;">
+              <div style="font-size:4px;font-weight:800;color:#333;">UNCLE KOPITIAM</div>
+            </div>
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:3px;">
+              <svg width="52" height="52" viewBox="0 0 52 52"><rect width="52" height="52" fill="white"/><rect x="3" y="3" width="14" height="14" rx="1" fill="#111"/><rect x="5" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="7" width="6" height="6" fill="#111"/><rect x="35" y="3" width="14" height="14" rx="1" fill="#111"/><rect x="37" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="39" y="7" width="6" height="6" fill="#111"/><rect x="3" y="35" width="14" height="14" rx="1" fill="#111"/><rect x="5" y="37" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="39" width="6" height="6" fill="#111"/><rect x="20" y="3" width="3" height="3" fill="#111"/><rect x="25" y="3" width="3" height="3" fill="#111"/><rect x="20" y="8" width="3" height="3" fill="#111"/><rect x="28" y="5" width="3" height="3" fill="#111"/><rect x="3" y="20" width="3" height="3" fill="#111"/><rect x="3" y="25" width="3" height="3" fill="#111"/><rect x="20" y="20" width="3" height="3" fill="#111"/><rect x="25" y="22" width="3" height="3" fill="#111"/><rect x="20" y="27" width="3" height="3" fill="#111"/><rect x="28" y="20" width="3" height="3" fill="#111"/><rect x="32" y="25" width="3" height="3" fill="#111"/><rect x="35" y="20" width="3" height="3" fill="#111"/><rect x="40" y="22" width="3" height="3" fill="#111"/><rect x="45" y="20" width="3" height="3" fill="#111"/><rect x="35" y="28" width="3" height="3" fill="#111"/><rect x="42" y="28" width="3" height="3" fill="#111"/><rect x="20" y="35" width="3" height="3" fill="#111"/><rect x="25" y="38" width="3" height="3" fill="#111"/><rect x="30" y="35" width="3" height="3" fill="#111"/><rect x="35" y="38" width="3" height="3" fill="#111"/><rect x="20" y="42" width="3" height="3" fill="#111"/><rect x="28" y="45" width="3" height="3" fill="#111"/><rect x="35" y="42" width="3" height="3" fill="#111"/><rect x="42" y="35" width="3" height="3" fill="#111"/><rect x="46" y="40" width="3" height="3" fill="#111"/><rect x="23" y="23" width="4" height="4" fill="#E31B23"/></svg>
+            </div>
+            <div style="padding:1px 3px 2px;background:#f8f8f8;text-align:center;border-top:0.5px solid #eee;">
+              <div style="font-size:3.5px;color:#bbb;">Powered by DBS Bank Ltd</div>
+            </div>
+          </div>
+          <div style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,0.55);color:white;font-size:8px;padding:1px 4px;border-radius:4px;">QR</div>
+        </div>
+
+        <!-- QR 2: 7-Eleven PayNow -->
+        <div onclick="selectMerchantQR('7-Eleven','UEN: 199004940E','#a8d8a8')" style="aspect-ratio:1;background:#fff9e6;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+          <div style="width:80%;height:80%;background:white;border-radius:6px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.2);display:flex;flex-direction:column;">
+            <div style="background:#007a33;padding:3px 4px;text-align:center;">
+              <div style="font-size:7px;font-weight:900;color:white;letter-spacing:-0.5px;">7-ELEVEn</div>
+              <div style="font-size:4px;color:rgba(255,255,255,0.85);">SCAN TO PAY</div>
+            </div>
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:4px;">
+              <svg width="52" height="52" viewBox="0 0 52 52"><rect width="52" height="52" fill="white"/><rect x="3" y="3" width="14" height="14" rx="1" fill="#111"/><rect x="5" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="7" width="6" height="6" fill="#111"/><rect x="35" y="3" width="14" height="14" rx="1" fill="#111"/><rect x="37" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="39" y="7" width="6" height="6" fill="#111"/><rect x="3" y="35" width="14" height="14" rx="1" fill="#111"/><rect x="5" y="37" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="39" width="6" height="6" fill="#111"/><rect x="22" y="3" width="3" height="3" fill="#111"/><rect x="27" y="5" width="3" height="3" fill="#111"/><rect x="22" y="9" width="3" height="3" fill="#111"/><rect x="3" y="22" width="3" height="3" fill="#111"/><rect x="8" y="27" width="3" height="3" fill="#111"/><rect x="21" y="21" width="3" height="3" fill="#111"/><rect x="26" y="23" width="3" height="3" fill="#111"/><rect x="21" y="28" width="3" height="3" fill="#111"/><rect x="29" y="21" width="3" height="3" fill="#111"/><rect x="33" y="26" width="3" height="3" fill="#111"/><rect x="36" y="21" width="3" height="3" fill="#111"/><rect x="41" y="23" width="3" height="3" fill="#111"/><rect x="46" y="21" width="3" height="3" fill="#111"/><rect x="36" y="29" width="3" height="3" fill="#111"/><rect x="43" y="29" width="3" height="3" fill="#111"/><rect x="21" y="36" width="3" height="3" fill="#111"/><rect x="26" y="39" width="3" height="3" fill="#111"/><rect x="31" y="36" width="3" height="3" fill="#111"/><rect x="36" y="39" width="3" height="3" fill="#111"/><rect x="21" y="43" width="3" height="3" fill="#111"/><rect x="29" y="46" width="3" height="3" fill="#111"/><rect x="36" y="43" width="3" height="3" fill="#111"/><rect x="43" y="36" width="3" height="3" fill="#111"/><rect x="47" y="41" width="3" height="3" fill="#111"/><rect x="23" y="23" width="4" height="4" fill="#007a33"/></svg>
+            </div>
+            <div style="padding:2px 3px;background:#f8f8f8;text-align:center;border-top:0.5px solid #eee;">
+              <div style="font-size:3.5px;color:#888;font-weight:700;">PAYNOW • UEN: 199004940E</div>
+            </div>
+          </div>
+          <div style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,0.55);color:white;font-size:8px;padding:1px 4px;border-radius:4px;">QR</div>
+        </div>
+
+        <!-- QR 3: Hawker stall — plain PayNow printout -->
+        <div onclick="selectMerchantQR('Ahmad\'s Nasi Lemak','+65 9456 7890','#f4d090')" style="aspect-ratio:1;background:#f0f0f0;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+          <div style="width:80%;height:80%;background:white;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,0.15);padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;">
+            <div style="font-size:5px;font-weight:900;color:#7B2D8B;letter-spacing:-0.3px;">PAYN<span style="color:#E31B23">⊙</span>W</div>
+            <svg width="54" height="54" viewBox="0 0 54 54"><rect width="54" height="54" fill="white"/><rect x="3" y="3" width="15" height="15" rx="1.5" fill="#222"/><rect x="5.5" y="5.5" width="10" height="10" rx="0.5" fill="white"/><rect x="7.5" y="7.5" width="6" height="6" fill="#222"/><rect x="36" y="3" width="15" height="15" rx="1.5" fill="#222"/><rect x="38.5" y="5.5" width="10" height="10" rx="0.5" fill="white"/><rect x="40.5" y="7.5" width="6" height="6" fill="#222"/><rect x="3" y="36" width="15" height="15" rx="1.5" fill="#222"/><rect x="5.5" y="38.5" width="10" height="10" rx="0.5" fill="white"/><rect x="7.5" y="40.5" width="6" height="6" fill="#222"/><rect x="22" y="3" width="3" height="3" fill="#222"/><rect x="27" y="3" width="3" height="3" fill="#222"/><rect x="22" y="8" width="3" height="3" fill="#222"/><rect x="30" y="5" width="3" height="3" fill="#222"/><rect x="3" y="22" width="3" height="3" fill="#222"/><rect x="8" y="27" width="3" height="3" fill="#222"/><rect x="3" y="30" width="3" height="3" fill="#222"/><rect x="22" y="22" width="3" height="3" fill="#222"/><rect x="27" y="24" width="3" height="3" fill="#222"/><rect x="22" y="29" width="3" height="3" fill="#222"/><rect x="30" y="22" width="3" height="3" fill="#222"/><rect x="34" y="27" width="3" height="3" fill="#222"/><rect x="37" y="22" width="3" height="3" fill="#222"/><rect x="42" y="24" width="3" height="3" fill="#222"/><rect x="47" y="22" width="3" height="3" fill="#222"/><rect x="37" y="30" width="3" height="3" fill="#222"/><rect x="44" y="30" width="3" height="3" fill="#222"/><rect x="22" y="37" width="3" height="3" fill="#222"/><rect x="27" y="40" width="3" height="3" fill="#222"/><rect x="32" y="37" width="3" height="3" fill="#222"/><rect x="37" y="40" width="3" height="3" fill="#222"/><rect x="22" y="44" width="3" height="3" fill="#222"/><rect x="30" y="47" width="3" height="3" fill="#222"/><rect x="37" y="44" width="3" height="3" fill="#222"/><rect x="44" y="37" width="3" height="3" fill="#222"/><rect x="48" y="42" width="3" height="3" fill="#222"/></svg>
+            <div style="font-size:4px;color:#666;font-weight:700;">AHMAD'S NASI LEMAK</div>
+            <div style="font-size:3.5px;color:#aaa;">+65 9456 7890</div>
+          </div>
+          <div style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,0.55);color:white;font-size:8px;padding:1px 4px;border-radius:4px;">QR</div>
+        </div>
+
+        <!-- QR 4: Photo of QR on table — slightly blurry/angled look -->
+        <div onclick="selectMerchantQR('Toast Box','UEN: 200309951G','#c8a8e8')" style="aspect-ratio:1;background:linear-gradient(135deg,#d4c9a8,#c8bc9a);cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+          <!-- table surface suggestion -->
+          <div style="position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,0.15) 0%,transparent 60%);"></div>
+          <div style="width:72%;transform:perspective(300px) rotateX(8deg) rotateZ(-2deg);background:white;border-radius:5px;box-shadow:0 4px 12px rgba(0,0,0,0.3);padding:5px;display:flex;flex-direction:column;align-items:center;gap:2px;">
+            <div style="background:#E31B23;width:100%;padding:2px;text-align:center;border-radius:2px;">
+              <div style="font-family:'Brush Script MT','Dancing Script',cursive;font-size:7px;color:white;">PayLah!</div>
+            </div>
+            <svg width="50" height="50" viewBox="0 0 52 52"><rect width="52" height="52" fill="white"/><rect x="3" y="3" width="14" height="14" rx="1" fill="#111"/><rect x="5" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="7" width="6" height="6" fill="#111"/><rect x="35" y="3" width="14" height="14" rx="1" fill="#111"/><rect x="37" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="39" y="7" width="6" height="6" fill="#111"/><rect x="3" y="35" width="14" height="14" rx="1" fill="#111"/><rect x="5" y="37" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="39" width="6" height="6" fill="#111"/><rect x="20" y="3" width="3" height="3" fill="#111"/><rect x="25" y="5" width="3" height="3" fill="#111"/><rect x="20" y="9" width="3" height="3" fill="#111"/><rect x="3" y="20" width="3" height="3" fill="#111"/><rect x="3" y="26" width="3" height="3" fill="#111"/><rect x="20" y="20" width="3" height="3" fill="#111"/><rect x="25" y="22" width="3" height="3" fill="#111"/><rect x="20" y="28" width="3" height="3" fill="#111"/><rect x="28" y="20" width="3" height="3" fill="#111"/><rect x="32" y="25" width="3" height="3" fill="#111"/><rect x="35" y="20" width="3" height="3" fill="#111"/><rect x="40" y="22" width="3" height="3" fill="#111"/><rect x="45" y="20" width="3" height="3" fill="#111"/><rect x="35" y="28" width="3" height="3" fill="#111"/><rect x="42" y="28" width="3" height="3" fill="#111"/><rect x="20" y="35" width="3" height="3" fill="#111"/><rect x="25" y="38" width="3" height="3" fill="#111"/><rect x="30" y="35" width="3" height="3" fill="#111"/><rect x="36" y="38" width="3" height="3" fill="#111"/><rect x="20" y="43" width="3" height="3" fill="#111"/><rect x="28" y="46" width="3" height="3" fill="#111"/><rect x="36" y="43" width="3" height="3" fill="#111"/><rect x="43" y="35" width="3" height="3" fill="#111"/><rect x="47" y="41" width="3" height="3" fill="#111"/><rect x="23" y="23" width="4" height="4" fill="#E31B23"/></svg>
+            <div style="font-size:4px;color:#888;font-weight:600;">TOAST BOX PTE LTD</div>
+          </div>
+          <div style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,0.55);color:white;font-size:8px;padding:1px 4px;border-radius:4px;">QR</div>
+        </div>
+
+        <!-- QR 5: Screenshot of My QR in PayLah -->
+        <div onclick="selectMerchantQR('Mei Ling','+65 9821 3047','#f4a896')" style="aspect-ratio:1;background:linear-gradient(135deg,#fce4ec,#f8bbd0);cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+          <div style="width:78%;background:white;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.2);padding:6px;display:flex;flex-direction:column;align-items:center;gap:3px;">
+            <div style="font-size:5.5px;font-weight:700;color:#333;">My PayLah! QR</div>
+            <div style="width:36px;height:36px;border-radius:50%;background:rgba(180,170,190,0.4);display:flex;align-items:center;justify-content:center;">
+              <svg width="22" height="22" viewBox="0 0 50 50" fill="#aaa"><circle cx="25" cy="18" r="10"/><path d="M5 45 Q5 30 25 30 Q45 30 45 45Z"/></svg>
+            </div>
+            <div style="font-size:5px;font-weight:800;color:#222;">Mei Ling</div>
+            <svg width="46" height="46" viewBox="0 0 52 52"><rect width="52" height="52" fill="white"/><rect x="3" y="3" width="14" height="14" rx="1" fill="#E31B23"/><rect x="5" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="7" width="6" height="6" fill="#E31B23"/><rect x="35" y="3" width="14" height="14" rx="1" fill="#E31B23"/><rect x="37" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="39" y="7" width="6" height="6" fill="#E31B23"/><rect x="3" y="35" width="14" height="14" rx="1" fill="#E31B23"/><rect x="5" y="37" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="39" width="6" height="6" fill="#E31B23"/><rect x="20" y="3" width="3" height="3" fill="#E31B23"/><rect x="25" y="3" width="3" height="3" fill="#E31B23"/><rect x="20" y="8" width="3" height="3" fill="#E31B23"/><rect x="3" y="20" width="3" height="3" fill="#E31B23"/><rect x="3" y="25" width="3" height="3" fill="#E31B23"/><rect x="20" y="20" width="3" height="3" fill="#E31B23"/><rect x="26" y="23" width="3" height="3" fill="#E31B23"/><rect x="20" y="28" width="3" height="3" fill="#E31B23"/><rect x="29" y="20" width="3" height="3" fill="#E31B23"/><rect x="35" y="22" width="3" height="3" fill="#E31B23"/><rect x="41" y="20" width="3" height="3" fill="#E31B23"/><rect x="46" y="22" width="3" height="3" fill="#E31B23"/><rect x="35" y="28" width="3" height="3" fill="#E31B23"/><rect x="23" y="23" width="4" height="4" fill="#E31B23"/></svg>
+            <div style="font-size:3.5px;color:#aaa;">+65 9821 3047</div>
+          </div>
+          <div style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,0.55);color:white;font-size:8px;padding:1px 4px;border-radius:4px;">QR</div>
+        </div>
+
+        <!-- QR 6: FairPrice NTUC -->
+        <div onclick="selectMerchantQR('FairPrice NTUC','UEN: 198903463H','#a8d8a8')" style="aspect-ratio:1;background:#e8f5e9;cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;">
+          <div style="width:80%;height:80%;background:white;border-radius:6px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.15);display:flex;flex-direction:column;">
+            <div style="background:#e65100;padding:3px 4px;text-align:center;">
+              <div style="font-size:7px;font-weight:900;color:white;letter-spacing:-0.3px;">FairPrice</div>
+              <div style="font-size:4px;color:rgba(255,255,255,0.85);">NTUC • SCAN TO PAY</div>
+            </div>
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:3px;">
+              <svg width="50" height="50" viewBox="0 0 52 52"><rect width="52" height="52" fill="white"/><rect x="3" y="3" width="14" height="14" rx="1" fill="#111"/><rect x="5" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="7" width="6" height="6" fill="#111"/><rect x="35" y="3" width="14" height="14" rx="1" fill="#111"/><rect x="37" y="5" width="10" height="10" rx="0.5" fill="white"/><rect x="39" y="7" width="6" height="6" fill="#111"/><rect x="3" y="35" width="14" height="14" rx="1" fill="#111"/><rect x="5" y="37" width="10" height="10" rx="0.5" fill="white"/><rect x="7" y="39" width="6" height="6" fill="#111"/><rect x="20" y="4" width="3" height="3" fill="#111"/><rect x="26" y="4" width="3" height="3" fill="#111"/><rect x="20" y="10" width="3" height="3" fill="#111"/><rect x="30" y="6" width="3" height="3" fill="#111"/><rect x="4" y="20" width="3" height="3" fill="#111"/><rect x="9" y="26" width="3" height="3" fill="#111"/><rect x="4" y="30" width="3" height="3" fill="#111"/><rect x="20" y="20" width="3" height="3" fill="#111"/><rect x="25" y="23" width="3" height="3" fill="#111"/><rect x="20" y="29" width="3" height="3" fill="#111"/><rect x="29" y="21" width="3" height="3" fill="#111"/><rect x="34" y="26" width="3" height="3" fill="#111"/><rect x="36" y="20" width="3" height="3" fill="#111"/><rect x="41" y="23" width="3" height="3" fill="#111"/><rect x="46" y="20" width="3" height="3" fill="#111"/><rect x="36" y="29" width="3" height="3" fill="#111"/><rect x="43" y="29" width="3" height="3" fill="#111"/><rect x="20" y="36" width="3" height="3" fill="#111"/><rect x="25" y="39" width="3" height="3" fill="#111"/><rect x="31" y="36" width="3" height="3" fill="#111"/><rect x="37" y="39" width="3" height="3" fill="#111"/><rect x="20" y="44" width="3" height="3" fill="#111"/><rect x="29" y="47" width="3" height="3" fill="#111"/><rect x="37" y="44" width="3" height="3" fill="#111"/><rect x="44" y="37" width="3" height="3" fill="#111"/><rect x="47" y="43" width="3" height="3" fill="#111"/><rect x="23" y="23" width="4" height="4" fill="#e65100"/></svg>
+            </div>
+            <div style="padding:2px 3px;background:#f8f8f8;text-align:center;border-top:0.5px solid #eee;">
+              <div style="font-size:3.5px;color:#888;font-weight:700;">PAYNOW • UEN: 198903463H</div>
+            </div>
+          </div>
+          <div style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,0.55);color:white;font-size:8px;padding:1px 4px;border-radius:4px;">QR</div>
+        </div>
+
+        <!-- Remaining dummy photo tiles -->
+        <div style="aspect-ratio:1;background:#2a2a2a;display:flex;align-items:center;justify-content:center;">
+          <span style="font-size:28px;opacity:0.3">🖼️</span>
+        </div>
+        <div style="aspect-ratio:1;background:#1e1e1e;display:flex;align-items:center;justify-content:center;">
+          <span style="font-size:28px;opacity:0.3">🖼️</span>
+        </div>
+        <div style="aspect-ratio:1;background:#252525;display:flex;align-items:center;justify-content:center;">
+          <span style="font-size:28px;opacity:0.3">🖼️</span>
+        </div>
+        <div style="aspect-ratio:1;background:#222;display:flex;align-items:center;justify-content:center;">
+          <span style="font-size:28px;opacity:0.3">🖼️</span>
+        </div>
+        <div style="aspect-ratio:1;background:#1c1c1c;display:flex;align-items:center;justify-content:center;">
+          <span style="font-size:28px;opacity:0.3">🖼️</span>
+        </div>
+        <div style="aspect-ratio:1;background:#282828;display:flex;align-items:center;justify-content:center;">
+          <span style="font-size:28px;opacity:0.3">🖼️</span>
+        </div>
+
+      </div>
+    </div>
+    <!-- GUIDE -->
+    <div class="guide no-nav" style="bottom:12px;">
+      <div class="guide-icon">🖼️</div>
+      <div class="guide-body">
+        <div class="guide-step">Album — Select a Saved QR Code</div>
+        <div class="guide-msg">Tap any of the <strong>6 QR codes</strong> above to simulate paying that merchant. Each will take you straight to the payment screen with their details pre-filled.</div>
+      
+          <button class="guide-close" onclick="closeGuide(this)" title="Dismiss">✕</button></div>
+    </div>
+  </div>
+  <div id="history" class="screen" style="background:#f5f5f5;">
+    <div class="status-bar status-light"><span class="time">15:57</span><div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">33</div></div></div>
+    <div style="padding-top:44px;display:flex;flex-direction:column;height:100%;">
+      <div style="padding:16px 20px;background:white;border-bottom:1px solid #eee;display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:18px;font-weight:800;color:#111;">Transaction History</span>
+        <button onclick="showScreen('home')" style="background:none;border:none;cursor:pointer;color:#E31B23;font-size:13px;font-weight:600;font-family:inherit;">Done</button>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:12px 16px;">
+        <!-- Tx rows -->
+        <div style="font-size:11px;color:#aaa;font-weight:700;letter-spacing:0.5px;margin-bottom:8px;">TODAY</div>
+        <div style="background:white;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+            <div style="width:42px;height:42px;border-radius:50%;background:#fce4ec;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">↑</div>
+            <div style="flex:1;"><div style="font-size:14px;font-weight:700;color:#111;">Sent to Ravi</div><div style="font-size:12px;color:#aaa;margin-top:2px;">PayLah! Transfer</div></div>
+            <div style="text-align:right;"><div style="font-size:14px;font-weight:700;color:#E31B23;">-SGD 12.50</div><div style="font-size:11px;color:#bbb;margin-top:2px;">15:42</div></div>
+          </div>
+        </div>
+        <div style="background:white;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+            <div style="width:42px;height:42px;border-radius:50%;background:#e8f5e9;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">↓</div>
+            <div style="flex:1;"><div style="font-size:14px;font-weight:700;color:#111;">Received from Priya</div><div style="font-size:12px;color:#aaa;margin-top:2px;">PayLah! Transfer</div></div>
+            <div style="text-align:right;"><div style="font-size:14px;font-weight:700;color:#4caf50;">+SGD 8.00</div><div style="font-size:11px;color:#bbb;margin-top:2px;">11:18</div></div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#aaa;font-weight:700;letter-spacing:0.5px;margin:12px 0 8px;">YESTERDAY</div>
+        <div style="background:white;border-radius:12px;margin-bottom:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+          <div style="display:flex;align-items:center;gap:12px;padding:14px 16px;">
+            <div style="width:42px;height:42px;border-radius:50%;background:#fff8e1;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🏪</div>
+            <div style="flex:1;"><div style="font-size:14px;font-weight:700;color:#111;">Uncle Kopitiam</div><div style="font-size:12px;color:#aaa;margin-top:2px;">QR Payment</div></div>
+            <div style="text-align:right;"><div style="font-size:14px;font-weight:700;color:#E31B23;">-SGD 3.80</div><div style="font-size:11px;color:#bbb;margin-top:2px;">09:05</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Bottom nav -->
+    <div class="bottom-nav">
+      <button class="nav-btn" onclick="navTo(this,'home')" data-tip="Go back to Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22" fill="none"/></svg><span>Home</span></button>
+      <button class="nav-btn active" data-tip="View all past transactions"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E31B23" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span style="color:#E31B23;font-weight:700;">History</span></button>
+      <button class="nav-btn" onclick="navTo(this,'rewards')" data-tip="See your rewards &amp; cashback"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>Rewards</span></button>
+      <button class="nav-btn" onclick="navTo(this,'more')" data-tip="Settings &amp; more options"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><circle cx="5" cy="12" r="1.5" fill="#888"/><circle cx="12" cy="12" r="1.5" fill="#888"/><circle cx="19" cy="12" r="1.5" fill="#888"/></svg><span>More</span></button>
+    </div>
+  </div>
+
+  <!-- ===== REWARDS SCREEN ===== -->
+  <div id="rewards" class="screen" style="background:#f5f5f5;">
+    <div class="status-bar status-light"><span class="time">15:57</span><div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">33</div></div></div>
+    <div style="padding-top:44px;display:flex;flex-direction:column;height:100%;">
+      <div style="background:linear-gradient(135deg,#7B2D8B,#9b3dab);padding:24px 20px 28px;">
+        <div style="font-size:11px;color:rgba(255,255,255,0.7);font-weight:700;letter-spacing:1px;">REWARDS</div>
+        <div style="font-size:28px;font-weight:800;color:white;margin-top:4px;">1,240 pts</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.8);margin-top:4px;">≈ SGD 12.40 value</div>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:16px;">
+        <div style="font-size:15px;font-weight:800;color:#111;margin-bottom:12px;">Redeem Vouchers</div>
+        <div style="background:white;border-radius:12px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,0.07);margin-bottom:10px;display:flex;align-items:center;gap:12px;">
+          <div style="font-size:32px;">☕</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:700;">$3 Coffee Bean Voucher</div><div style="font-size:12px;color:#aaa;margin-top:2px;">300 pts</div></div>
+          <button style="background:#7B2D8B;color:white;border:none;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">Redeem</button>
+        </div>
+        <div style="background:white;border-radius:12px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,0.07);margin-bottom:10px;display:flex;align-items:center;gap:12px;">
+          <div style="font-size:32px;">🛒</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:700;">$5 FairPrice eVoucher</div><div style="font-size:12px;color:#aaa;margin-top:2px;">500 pts</div></div>
+          <button style="background:#7B2D8B;color:white;border:none;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">Redeem</button>
+        </div>
+        <div style="background:white;border-radius:12px;padding:16px;box-shadow:0 1px 6px rgba(0,0,0,0.07);display:flex;align-items:center;gap:12px;">
+          <div style="font-size:32px;">✈️</div>
+          <div style="flex:1;"><div style="font-size:14px;font-weight:700;">500 KrisFlyer Miles</div><div style="font-size:12px;color:#aaa;margin-top:2px;">1,000 pts</div></div>
+          <button style="background:#ccc;color:white;border:none;border-radius:20px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;">Redeem</button>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-nav">
+      <button class="nav-btn" onclick="navTo(this,'home')" data-tip="Go back to Home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Home</span></button>
+      <button class="nav-btn" onclick="navTo(this,'history')" data-tip="View all past transactions"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>History</span></button>
+      <button class="nav-btn active" data-tip="Redeem vouchers &amp; manage points"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E31B23" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/></svg><span style="color:#E31B23;font-weight:700;">Rewards</span></button>
+      <button class="nav-btn" onclick="navTo(this,'more')" data-tip="Settings &amp; more options"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><circle cx="5" cy="12" r="1.5" fill="#888"/><circle cx="12" cy="12" r="1.5" fill="#888"/><circle cx="19" cy="12" r="1.5" fill="#888"/></svg><span>More</span></button>
+    </div>
+  </div>
+
+  <!-- ===== MORE SCREEN ===== -->
+  <div id="more" class="screen" style="background:#f5f5f5;">
+    <div class="status-bar status-light"><span class="time">12:30</span><div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">64</div></div></div>
+    <div style="padding-top:44px;display:flex;flex-direction:column;height:100%;">
+
+      <!-- Page title -->
+      <div style="padding:14px 20px 12px;background:white;border-bottom:1px solid #eee;">
+        <span style="font-size:20px;font-weight:700;color:#111;">More</span>
+      </div>
+
+      <!-- Scrollable content -->
+      <div style="flex:1;overflow-y:auto;background:white;">
+
+        <!-- Profile row -->
+        <div style="display:flex;align-items:center;gap:16px;padding:20px 20px 16px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="View and edit your profile details, photo and personal information">
+          <div style="width:52px;height:52px;border-radius:50%;background:#e0dde6;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="#aaa"><circle cx="12" cy="8" r="5"/><path d="M3 21 Q3 14 12 14 Q21 14 21 21Z"/></svg>
+          </div>
+          <div>
+            <div style="font-size:16px;font-weight:700;color:#111;" id="more-name-display">Mei Ling</div>
+            <div style="font-size:13px;color:#aaa;margin-top:2px;">View and Edit Profile</div>
+          </div>
+        </div>
+
+        <!-- Menu items -->
+        <div style="padding:0 0 80px;">
+
+          <!-- Settings -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="Adjust app preferences, notifications, privacy settings and security options">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">Settings</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Manage Wallet -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" onclick="showScreen('manage')" data-tip="Top up your wallet, withdraw funds, view balance and manage your linked bank account">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <rect x="1" y="4" width="22" height="16" rx="2"/>
+                <line x1="1" y1="10" x2="23" y2="10"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">Manage Wallet</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- eStatements -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="View and download your monthly PayLah! transaction statements as PDF">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+                <polyline points="10 9 9 9 8 9"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">PayLah! eStatements</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- My Cards -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="View, add or remove your DBS/POSB credit and debit cards linked to PayLah!">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <rect x="1" y="4" width="22" height="16" rx="2"/>
+                <line x1="1" y1="10" x2="23" y2="10"/>
+                <line x1="5" y1="15" x2="9" y2="15"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">My Cards</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Express Checkout -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="Enable or disable one-tap checkout at supported online merchants so you can pay faster">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
+                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">Manage Your Express Checkout</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Linked Services -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="View and manage third-party apps and services that are connected to your PayLah! wallet">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+                <rect x="7" y="4" width="4" height="4" rx="0.5"/>
+                <rect x="13" y="4" width="4" height="4" rx="0.5"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">Manage Linked Services</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Invite and Earn -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="Share your referral code with friends — earn cashback rewards when they sign up and make their first payment">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <polyline points="20 12 20 22 4 22 4 12"/>
+                <rect x="2" y="7" width="20" height="5"/>
+                <line x1="12" y1="22" x2="12" y2="7"/>
+                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/>
+                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">Invite and Earn</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Promo / Gift Code -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="Enter a promotional or gift code to redeem discounts and bonus credits in your wallet">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <polyline points="9 15 15 9"/>
+                <circle cx="9.5" cy="9.5" r="1.5" fill="#555"/>
+                <circle cx="14.5" cy="14.5" r="1.5" fill="#555"/>
+                <path d="M7 7l10 10"/>
+                <rect x="2" y="2" width="20" height="20" rx="4"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">Add Promo / Gift Code</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Help & Support -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="Browse FAQs, chat with support, or report an issue with your PayLah! account">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                <line x1="12" y1="17" x2="12.01" y2="17" stroke-width="2.5"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">Help &amp; Support</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Close PayLah! Wallet -->
+          <div style="display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;" data-tip="Permanently close your PayLah! wallet — all funds must be withdrawn before closing">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+                <circle cx="19" cy="19" r="3" fill="none" stroke="#555"/>
+                <line x1="17.5" y1="17.5" x2="20.5" y2="20.5"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#111;flex:1;">Close PayLah! Wallet</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+
+          <!-- Log Out -->
+          <div onclick="logOut()" style="display:flex;align-items:center;gap:16px;padding:16px 20px;cursor:pointer;" data-tip="Sign out of your PayLah! account on this device">
+            <div style="width:36px;height:36px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E31B23" stroke-width="1.6" stroke-linecap="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </div>
+            <span style="font-size:15px;font-weight:600;color:#E31B23;flex:1;">Log Out</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom nav -->
+    <div class="bottom-nav">
+      <button class="nav-btn" onclick="navTo(this,'home')" data-tip="Home — your wallet &amp; quick actions">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22" fill="none"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="nav-btn" onclick="navTo(this,'history')" data-tip="History — view past transactions">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>History</span>
+      </button>
+      <button class="nav-btn" onclick="navTo(this,'rewards')" data-tip="Rewards — redeem points &amp; vouchers">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+        <span>Rewards</span>
+      </button>
+      <button class="nav-btn active" data-tip="More — settings, profile &amp; support">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E31B23" stroke-width="2"><circle cx="5" cy="12" r="1.5" fill="#E31B23"/><circle cx="12" cy="12" r="1.5" fill="#E31B23"/><circle cx="19" cy="12" r="1.5" fill="#E31B23"/></svg>
+        <span style="color:#E31B23;font-weight:700;">More</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== MY QR SCREEN ===== -->
+  <div id="my-qr" class="screen" style="background:white;">
+    <div class="status-bar status-light"><span class="time">17:39</span><div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">34</div></div></div>
+    <div style="padding-top:44px;display:flex;flex-direction:column;height:100%;">
+
+      <!-- Header -->
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;background:white;border-bottom:1px solid #eee;">
+        <button onclick="showScreen('home')" data-tip="Close and return to Home" style="background:none;border:none;cursor:pointer;color:#E31B23;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E31B23" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <span style="font-size:17px;font-weight:700;color:#111;">My QR Code</span>
+        <button data-tip="Add another QR code type" style="background:none;border:none;cursor:pointer;color:#E31B23;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E31B23" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div style="display:flex;background:white;border-bottom:1px solid #eee;">
+        <div id="qr-tab-paylah" style="flex:1;padding:14px 0;text-align:center;font-size:15px;font-weight:700;color:#111;border-bottom:2px solid #E31B23;cursor:pointer;" onclick="setQrTab('paylah')">PayLah!</div>
+        <div id="qr-tab-unionpay" style="flex:1;padding:14px 0;text-align:center;font-size:15px;color:#aaa;cursor:pointer;border-bottom:2px solid transparent;" onclick="setQrTab('unionpay')">UnionPay</div>
+        <div id="qr-tab-others" style="flex:1;padding:14px 0;text-align:center;font-size:15px;color:#aaa;cursor:pointer;border-bottom:2px solid transparent;" onclick="setQrTab('others')">Others</div>
+      </div>
+
+      <!-- Scrollable body -->
+      <div style="flex:1;overflow-y:auto;background:#f8f8f8;">
+
+        <!-- White top area: title + QR -->
+        <div style="background:white;padding:28px 20px 0;display:flex;flex-direction:column;align-items:center;position:relative;">
+          <div style="font-size:22px;font-weight:300;color:#333;margin-bottom:8px;letter-spacing:-0.3px;">My Wallet QR Code</div>
+          <div style="font-size:14px;color:#aaa;margin-bottom:32px;">Scan or share QR code to receive payments</div>
+
+          <!-- QR card floating above the pink wave -->
+          <div style="background:white;border-radius:12px;padding:16px;box-shadow:0 4px 20px rgba(0,0,0,0.15);z-index:2;position:relative;">
+            <svg width="190" height="190" viewBox="0 0 108 108">
+              <rect width="108" height="108" fill="white"/>
+              <!-- Top-left finder -->
+              <rect x="4" y="4" width="28" height="28" rx="3" fill="#111"/>
+              <rect x="7" y="7" width="22" height="22" rx="2" fill="white"/>
+              <rect x="10" y="10" width="16" height="16" rx="1" fill="#111"/>
+              <!-- Top-right finder -->
+              <rect x="76" y="4" width="28" height="28" rx="3" fill="#111"/>
+              <rect x="79" y="7" width="22" height="22" rx="2" fill="white"/>
+              <rect x="82" y="10" width="16" height="16" rx="1" fill="#111"/>
+              <!-- Bottom-left finder -->
+              <rect x="4" y="76" width="28" height="28" rx="3" fill="#111"/>
+              <rect x="7" y="79" width="22" height="22" rx="2" fill="white"/>
+              <rect x="10" y="82" width="16" height="16" rx="1" fill="#111"/>
+              <!-- Data dots scattered realistically -->
+              <rect x="38" y="4" width="4" height="4" fill="#111"/><rect x="44" y="4" width="4" height="4" fill="#111"/><rect x="50" y="4" width="4" height="4" fill="#111"/><rect x="62" y="4" width="4" height="4" fill="#111"/><rect x="68" y="4" width="4" height="4" fill="#111"/>
+              <rect x="38" y="10" width="4" height="4" fill="#111"/><rect x="56" y="10" width="4" height="4" fill="#111"/><rect x="62" y="10" width="4" height="4" fill="#111"/>
+              <rect x="44" y="16" width="4" height="4" fill="#111"/><rect x="50" y="16" width="4" height="4" fill="#111"/><rect x="68" y="16" width="4" height="4" fill="#111"/>
+              <rect x="38" y="22" width="4" height="4" fill="#111"/><rect x="56" y="22" width="4" height="4" fill="#111"/>
+              <rect x="44" y="28" width="4" height="4" fill="#111"/><rect x="62" y="28" width="4" height="4" fill="#111"/><rect x="68" y="28" width="4" height="4" fill="#111"/>
+              <rect x="4" y="38" width="4" height="4" fill="#111"/><rect x="16" y="38" width="4" height="4" fill="#111"/><rect x="28" y="38" width="4" height="4" fill="#111"/>
+              <rect x="4" y="44" width="4" height="4" fill="#111"/><rect x="10" y="44" width="4" height="4" fill="#111"/><rect x="22" y="44" width="4" height="4" fill="#111"/>
+              <rect x="4" y="50" width="4" height="4" fill="#111"/><rect x="28" y="50" width="4" height="4" fill="#111"/>
+              <rect x="10" y="56" width="4" height="4" fill="#111"/><rect x="16" y="56" width="4" height="4" fill="#111"/><rect x="22" y="56" width="4" height="4" fill="#111"/>
+              <rect x="4" y="62" width="4" height="4" fill="#111"/><rect x="16" y="62" width="4" height="4" fill="#111"/><rect x="28" y="62" width="4" height="4" fill="#111"/>
+              <rect x="4" y="68" width="4" height="4" fill="#111"/><rect x="10" y="68" width="4" height="4" fill="#111"/>
+              <!-- Middle data area -->
+              <rect x="38" y="38" width="4" height="4" fill="#111"/><rect x="50" y="38" width="4" height="4" fill="#111"/><rect x="62" y="38" width="4" height="4" fill="#111"/><rect x="74" y="38" width="4" height="4" fill="#111"/><rect x="86" y="38" width="4" height="4" fill="#111"/><rect x="100" y="38" width="4" height="4" fill="#111"/>
+              <rect x="44" y="44" width="4" height="4" fill="#111"/><rect x="56" y="44" width="4" height="4" fill="#111"/><rect x="68" y="44" width="4" height="4" fill="#111"/><rect x="80" y="44" width="4" height="4" fill="#111"/><rect x="92" y="44" width="4" height="4" fill="#111"/>
+              <rect x="38" y="50" width="4" height="4" fill="#111"/><rect x="62" y="50" width="4" height="4" fill="#111"/><rect x="74" y="50" width="4" height="4" fill="#111"/><rect x="86" y="50" width="4" height="4" fill="#111"/><rect x="100" y="50" width="4" height="4" fill="#111"/>
+              <rect x="44" y="56" width="4" height="4" fill="#111"/><rect x="50" y="56" width="4" height="4" fill="#111"/><rect x="68" y="56" width="4" height="4" fill="#111"/><rect x="80" y="56" width="4" height="4" fill="#111"/>
+              <rect x="38" y="62" width="4" height="4" fill="#111"/><rect x="56" y="62" width="4" height="4" fill="#111"/><rect x="74" y="62" width="4" height="4" fill="#111"/><rect x="92" y="62" width="4" height="4" fill="#111"/>
+              <rect x="44" y="68" width="4" height="4" fill="#111"/><rect x="62" y="68" width="4" height="4" fill="#111"/><rect x="86" y="68" width="4" height="4" fill="#111"/><rect x="100" y="68" width="4" height="4" fill="#111"/>
+              <!-- Bottom-right data -->
+              <rect x="38" y="76" width="4" height="4" fill="#111"/><rect x="50" y="76" width="4" height="4" fill="#111"/><rect x="62" y="76" width="4" height="4" fill="#111"/><rect x="80" y="76" width="4" height="4" fill="#111"/><rect x="92" y="76" width="4" height="4" fill="#111"/>
+              <rect x="44" y="82" width="4" height="4" fill="#111"/><rect x="56" y="82" width="4" height="4" fill="#111"/><rect x="74" y="82" width="4" height="4" fill="#111"/><rect x="86" y="82" width="4" height="4" fill="#111"/><rect x="100" y="82" width="4" height="4" fill="#111"/>
+              <rect x="38" y="88" width="4" height="4" fill="#111"/><rect x="62" y="88" width="4" height="4" fill="#111"/><rect x="80" y="88" width="4" height="4" fill="#111"/>
+              <rect x="44" y="94" width="4" height="4" fill="#111"/><rect x="50" y="94" width="4" height="4" fill="#111"/><rect x="68" y="94" width="4" height="4" fill="#111"/><rect x="92" y="94" width="4" height="4" fill="#111"/>
+              <rect x="38" y="100" width="4" height="4" fill="#111"/><rect x="56" y="100" width="4" height="4" fill="#111"/><rect x="74" y="100" width="4" height="4" fill="#111"/><rect x="86" y="100" width="4" height="4" fill="#111"/>
+              <!-- PayLah! logo centre overlay -->
+              <rect x="42" y="44" width="24" height="20" rx="3" fill="white"/>
+              <text x="54" y="58" text-anchor="middle" font-size="8" font-weight="700" fill="#E31B23" font-family="'Brush Script MT','Dancing Script',cursive">PayLah!</text>
+            </svg>
+          </div>
+
+          <!-- Pink wave behind QR -->
+          <div style="position:absolute;bottom:0;left:0;right:0;height:80px;overflow:hidden;">
+            <svg viewBox="0 0 370 80" preserveAspectRatio="none" style="width:100%;height:100%;">
+              <path d="M0 50 Q90 10 185 40 Q280 70 370 30 L370 80 L0 80Z" fill="#e8607a"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Pink section: link text -->
+        <div style="background:#e8607a;padding:0 20px 20px;text-align:center;">
+          <div style="font-size:12px;color:rgba(255,255,255,0.9);line-height:1.5;word-break:break-all;">
+            pay.example.sg/link?ref=WnS72kxPqRv
+          </div>
+        </div>
+
+        <!-- White section: nickname toggle + info card -->
+        <div style="background:white;margin-top:8px;">
+          <!-- Nickname toggle -->
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid #f0f0f0;">
+            <span style="font-size:16px;color:#333;line-height:1.4;flex:1;padding-right:16px;">Show your nickname instead of mobile number</span>
+            <div onclick="toggleNickname(this)" data-tip="Toggle nickname display on your QR" style="width:52px;height:30px;background:#4dd6d0;border-radius:15px;position:relative;cursor:pointer;flex-shrink:0;">
+              <div style="width:26px;height:26px;background:white;border-radius:50%;position:absolute;top:2px;right:2px;box-shadow:0 1px 4px rgba(0,0,0,0.25);transition:right 0.2s;"></div>
+            </div>
+          </div>
+          <!-- Info card (filler replacing Return Right ad) -->
+          <div style="margin:14px 16px;background:#f5f5f5;border-radius:12px;padding:16px;display:flex;align-items:center;gap:14px;">
+            <div style="flex:1;">
+              <div style="font-size:13px;color:#666;line-height:1.5;">Your QR code can also be used at supported self-service kiosks and payment terminals around Singapore.</div>
+            </div>
+            <div style="width:64px;height:64px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+              <!-- Simple kiosk illustration -->
+              <svg width="52" height="60" viewBox="0 0 52 60" fill="none">
+                <rect x="14" y="2" width="24" height="38" rx="3" fill="#c8e6c9" stroke="#a5d6a7" stroke-width="1.5"/>
+                <rect x="18" y="7" width="16" height="12" rx="2" fill="white"/>
+                <rect x="20" y="10" width="5" height="5" rx="0.5" fill="#111"/><rect x="27" y="10" width="5" height="5" rx="0.5" fill="#111"/>
+                <rect x="20" y="17" width="5" height="5" rx="0.5" fill="#111"/><rect x="27" y="17" width="5" height="5" rx="0.5" fill="#111"/>
+                <rect x="20" y="24" width="12" height="3" rx="1" fill="#4dd6d0"/>
+                <rect x="22" y="40" width="8" height="12" rx="1" fill="#a5d6a7"/>
+                <rect x="10" y="52" width="32" height="6" rx="2" fill="#81c784"/>
+                <circle cx="26" cy="33" r="3" fill="#E31B23" opacity="0.7"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end scroll body -->
+
+      <!-- SHARE VIA button -->
+      <div style="padding:14px 16px 24px;background:white;border-top:1px solid #eee;">
+        <button data-tip="Share your QR code via messaging apps or save it" style="width:100%;padding:18px;border:none;border-radius:32px;font-size:16px;font-weight:700;letter-spacing:1px;color:white;background:#e8607a;cursor:pointer;font-family:inherit;">SHARE VIA</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== REQUEST MONEY SCREEN ===== -->
+  <div id="request" class="screen" style="background:#f5f5f5;">
+    <div class="status-bar status-light"><span class="time">15:57</span><div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">33</div></div></div>
+    <div style="padding-top:44px;display:flex;flex-direction:column;height:100%;">
+      <div style="display:flex;align-items:center;justify-content:center;padding:14px 16px;background:white;position:relative;">
+        <button onclick="showScreen('home')" style="position:absolute;left:14px;background:none;border:none;cursor:pointer;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <span style="font-size:17px;font-weight:700;color:#111;">Request Money</span>
+      </div>
+      <div style="flex:1;padding:20px 16px;display:flex;flex-direction:column;gap:14px;">
+        <div style="background:white;border-radius:12px;padding:16px 20px;box-shadow:0 1px 6px rgba(0,0,0,0.06);">
+          <div style="font-size:12px;color:#aaa;font-weight:600;letter-spacing:0.5px;margin-bottom:10px;">REQUEST FROM</div>
+          <div style="display:flex;align-items:center;gap:8px;border-bottom:1px solid #f0f0f0;padding-bottom:12px;">
+            <span style="font-size:14px;">🇸🇬</span><span style="font-size:13px;font-weight:600;color:#555;">+65</span>
+            <input type="tel" placeholder="Enter mobile number" style="flex:1;border:none;outline:none;font-size:15px;color:#333;font-family:inherit;"/>
+          </div>
+        </div>
+        <div style="background:#1e2a3a;border-radius:12px;padding:18px 20px;">
+          <div style="font-size:12px;color:rgba(255,255,255,0.6);font-weight:500;margin-bottom:6px;">Amount In</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:26px;font-weight:700;color:white;">SGD</span>
+            <input type="text" inputmode="decimal" placeholder="0.00" style="font-size:32px;font-weight:700;color:white;border:none;outline:none;background:transparent;font-family:inherit;text-align:right;width:150px;caret-color:white;"/>
+          </div>
+        </div>
+        <div style="background:white;border-radius:12px;padding:16px 20px;box-shadow:0 1px 6px rgba(0,0,0,0.06);">
+          <input type="text" placeholder="Add a message (optional)" style="width:100%;border:none;outline:none;font-size:15px;color:#333;font-family:inherit;"/>
+        </div>
+      </div>
+      <div style="padding:16px 20px 24px;">
+        <button onclick="showScreen('home')" style="width:100%;padding:18px;border:none;border-radius:32px;font-size:16px;font-weight:700;letter-spacing:1px;color:white;background:#e8607a;cursor:pointer;font-family:inherit;">SEND REQUEST</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BIOMETRIC LOGIN SCREEN ===== -->
+  <div id="biometric" class="screen" style="background:linear-gradient(180deg,#4a3a5a 0%,#2a1a3a 100%);align-items:center;">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 70%,rgba(80,40,60,0.6),transparent 60%),radial-gradient(ellipse at 70% 40%,rgba(60,40,80,0.4),transparent 50%);"></div>
+    <div class="status-bar status-dark"><span class="time">16:23</span><div class="icons"><span>🔇</span><span>📶</span><div class="battery">28</div></div></div>
+    <div style="position:relative;z-index:2;width:100%;padding-top:60px;display:flex;flex-direction:column;align-items:center;">
+      <button onclick="showScreen('login')" style="position:absolute;top:20px;left:20px;background:none;border:none;cursor:pointer;color:white;font-size:22px;">✕</button>
+      <div style="font-family:'Brush Script MT','Dancing Script',cursive;font-size:28px;color:white;margin-bottom:48px;">PayLah!</div>
+      <div style="width:80px;height:80px;border-radius:50%;background:rgba(180,170,190,0.5);display:flex;align-items:center;justify-content:center;margin-bottom:16px;">
+        <svg width="50" height="50" viewBox="0 0 50 50" fill="rgba(255,255,255,0.8)"><circle cx="25" cy="18" r="10"/><path d="M5 45 Q5 30 25 30 Q45 30 45 45Z"/></svg>
+      </div>
+      <div style="color:white;font-size:20px;font-weight:700;margin-bottom:48px;">Mei Ling</div>
+      <!-- Face ID button -->
+      <button onclick="showScreen('home')" data-tip="Scan your face to log in instantly" style="display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:none;cursor:pointer;margin-bottom:28px;">
+        <div style="width:72px;height:72px;border-radius:20px;background:rgba(255,255,255,0.12);border:2px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <circle cx="12" cy="12" r="3"/><path d="M8 12a4 4 0 0 1 8 0"/><line x1="12" y1="16" x2="12" y2="16.5" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span style="color:rgba(255,255,255,0.85);font-size:14px;font-weight:600;">Use Face ID</span>
+      </button>
+      <!-- Fingerprint button -->
+      <button onclick="showScreen('home')" data-tip="Use your fingerprint to log in" style="display:flex;flex-direction:column;align-items:center;gap:10px;background:none;border:none;cursor:pointer;margin-bottom:36px;">
+        <div style="width:72px;height:72px;border-radius:20px;background:rgba(255,255,255,0.12);border:2px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5">
+            <path d="M12 22C6.5 22 2 17.5 2 12S6.5 2 12 2s10 4.5 10 10"/><path d="M12 18c-2.8 0-5-2.2-5-5s2.2-5 5-5 5 2.2 5 5"/><path d="M12 14c-.6 0-1-.4-1-1s.4-1 1-1 1 .4 1 1"/>
+          </svg>
+        </div>
+        <span style="color:rgba(255,255,255,0.85);font-size:14px;font-weight:600;">Use Fingerprint</span>
+      </button>
+      <button onclick="showScreen('login')" style="color:rgba(255,255,255,0.6);background:none;border:none;cursor:pointer;font-size:14px;font-weight:600;font-family:inherit;" data-tip="Switch back to PIN login">Use PIN instead</button>
+    </div>
+  </div>
+
+  <!-- ===== MANAGE WALLET SCREEN ===== -->
+  <div id="manage" class="screen" style="background:#f5f5f5;">
+    <div class="status-bar status-light"><span class="time">15:57</span><div class="icons"><span style="filter:invert(1)">🔇</span><span style="filter:invert(1)">📶</span><div class="battery">33</div></div></div>
+    <div style="padding-top:44px;display:flex;flex-direction:column;height:100%;">
+      <div style="display:flex;align-items:center;justify-content:center;padding:14px 16px;background:white;position:relative;">
+        <button onclick="showScreen('home')" style="position:absolute;left:14px;background:none;border:none;cursor:pointer;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2.5" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <span style="font-size:17px;font-weight:700;color:#111;">Manage Wallet</span>
+      </div>
+      <div style="flex:1;overflow-y:auto;padding:14px 16px;">
+        <div style="background:linear-gradient(135deg,#E31B23,#c0151d);border-radius:16px;padding:20px;color:white;margin-bottom:14px;">
+          <div style="font-size:11px;opacity:0.8;letter-spacing:1px;font-weight:600;">AUTO DEBIT ON</div>
+          <div style="font-size:30px;font-weight:800;margin-top:4px;">SGD 0.00</div>
+          <div style="font-size:12px;opacity:0.7;margin-top:6px;">Available Balance</div>
+        </div>
+        <div style="background:white;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #f0f0f0;" data-tip="Add money from your bank account">
+            <div style="display:flex;align-items:center;gap:12px;"><div style="width:40px;height:40px;border-radius:10px;background:#fff0f0;display:flex;align-items:center;justify-content:center;font-size:18px;">💳</div><span style="font-size:14px;font-weight:600;color:#333;">Top Up Wallet</span></div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #f0f0f0;" data-tip="Move funds back to your bank account">
+            <div style="display:flex;align-items:center;gap:12px;"><div style="width:40px;height:40px;border-radius:10px;background:#e8f5e9;display:flex;align-items:center;justify-content:center;font-size:18px;">🏦</div><span style="font-size:14px;font-weight:600;color:#333;">Withdraw Funds</span></div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;" data-tip="Link or change your auto-debit bank account">
+            <div style="display:flex;align-items:center;gap:12px;"><div style="width:40px;height:40px;border-radius:10px;background:#e3f2fd;display:flex;align-items:center;justify-content:center;font-size:18px;">🔗</div><span style="font-size:14px;font-weight:600;color:#333;">Linked Account</span></div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end phone -->
+
+<style>
+@keyframes scanAnim {
+  0% { top: 10px; opacity: 1; }
+  50% { top: 180px; opacity: 0.8; }
+  100% { top: 10px; opacity: 1; }
+}
+</style>
+
+<script>
+  function setNav(el) {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function logOut() {
+    SESSION.state = 'registered';
+    showToast('Logged out successfully.');
+    setTimeout(function(){ showScreen('splash'); }, 500);
+  }
+
+  function resetSession() {
+    SESSION.state = 'fresh';
+    SESSION.name  = '';
+    SESSION.phone = '';
+    SESSION.pin   = '';
+    // clear all registration inputs
+    ['reg-name-input','reg-phone-input','reg-otp-input','reg-pin1','reg-pin2'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    showToast('🔄 Reset to fresh state — ready for new user');
+    setTimeout(function(){ showScreen('splash'); }, 600);
+  }
+
+  // ===== GUIDE BANNER CONTROLS =====
+  var guidesVisible = true;
+
+  function _syncToggleBtn() {
+    var total   = document.querySelectorAll('.guide').length;
+    var hidden  = document.querySelectorAll('.guide.hidden').length;
+    var tb = document.getElementById('guide-toggle');
+    if (!tb) return;
+    if (hidden === 0) {
+      // all visible
+      guidesVisible = true;
+      tb.textContent = '💡 Hide Tips';
+    } else if (hidden >= total) {
+      // all hidden
+      guidesVisible = false;
+      tb.textContent = '💡 Show Tips';
+    } else {
+      // some hidden — show "Show Tips" so user can restore all
+      guidesVisible = false;
+      tb.textContent = '💡 Show Tips';
+    }
+  }
+
+  function closeGuide(btn) {
+    var guide = btn.closest('.guide');
+    if (guide) {
+      guide.classList.add('hidden');
+      _syncToggleBtn();
+    }
+  }
+
+  function toggleGuides() {
+    guidesVisible = !guidesVisible;
+    document.querySelectorAll('.guide').forEach(function(g) {
+      g.classList.toggle('hidden', !guidesVisible);
+    });
+    var tb = document.getElementById('guide-toggle');
+    if (tb) tb.textContent = guidesVisible ? '💡 Hide Tips' : '💡 Show Tips';
+  }
+
+  function navTo(el, screenId) {
+    showScreen(screenId);
+    var target = document.getElementById(screenId);
+    if (target) {
+      target.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+  }
+
+  // ===== TOOLTIP ENGINE =====
+  (function(){
+    var tt = document.getElementById('tt');
+    var hideTimer = null;
+    var showTimer = null;
+    var currentTipped = null;
+
+    function showTip(el, e) {
+      var tip = el.getAttribute('data-tip');
+      if (!tip) return;
+      clearTimeout(hideTimer);
+      tt.textContent = tip;
+      moveTip(e);
+      tt.classList.add('show');
+    }
+
+    function moveTip(e) {
+      var w    = tt.offsetWidth;
+      var h    = tt.offsetHeight;
+      var left = Math.min(Math.max(e.clientX - w / 2, 8), window.innerWidth - w - 8);
+      var top  = e.clientY - h - 16;
+      if (top < 8) top = e.clientY + 20;
+      tt.style.left = left + 'px';
+      tt.style.top  = top  + 'px';
+    }
+
+    function hideTip(delay) {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(function(){ tt.classList.remove('show'); currentTipped = null; }, delay || 200);
+    }
+
+    // Attach mouseleave directly to every [data-tip] element that exists now
+    function wire(el) {
+      el.addEventListener('mouseenter', function(e){ clearTimeout(hideTimer); showTip(el, e); currentTipped = el; });
+      el.addEventListener('mousemove',  function(e){ if (currentTipped === el) moveTip(e); });
+      el.addEventListener('mouseleave', function(){ hideTip(200); });
+    }
+
+    // Wire all current elements
+    document.querySelectorAll('[data-tip]').forEach(wire);
+
+    // Also wire any dynamically added elements via MutationObserver
+    var obs = new MutationObserver(function(mutations){
+      mutations.forEach(function(m){
+        m.addedNodes.forEach(function(node){
+          if (node.nodeType !== 1) return;
+          if (node.hasAttribute && node.hasAttribute('data-tip')) wire(node);
+          node.querySelectorAll && node.querySelectorAll('[data-tip]').forEach(wire);
+        });
+      });
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    // Always hide on click
+    document.addEventListener('click', function(){ tt.classList.remove('show'); currentTipped = null; });
+  })();
+
+  function setPayTab(el) {
+    document.querySelectorAll('.pay-tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function setQrTab(tab) {
+    ['paylah','unionpay','others'].forEach(function(t) {
+      var el = document.getElementById('qr-tab-' + t);
+      if (!el) return;
+      var active = (t === tab);
+      el.style.color = active ? '#111' : '#aaa';
+      el.style.fontWeight = active ? '700' : '400';
+      el.style.borderBottom = active ? '2px solid #E31B23' : '2px solid transparent';
+    });
+  }
+
+  function toggleNickname(el) {
+    var knob = el.querySelector('div');
+    var isOn = el.style.background === 'rgb(77, 214, 208)' || el.style.background === '#4dd6d0' || el.style.background === '';
+    if (isOn) {
+      el.style.background = '#ddd';
+      knob.style.right = 'auto';
+      knob.style.left = '2px';
+    } else {
+      el.style.background = '#4dd6d0';
+      knob.style.left = 'auto';
+      knob.style.right = '2px';
+    }
+  }
+
+  // updatePayBtn kept for compatibility — safely updates confirm/success amounts
+  function updatePayBtn(val) {
+    var amt = parseFloat(val);
+    var fmtAmt = (amt > 0) ? 'SGD ' + amt.toFixed(2) : 'SGD 0.00';
+    ['confirm-amount','success-amount'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = fmtAmt;
+    });
+  }
+</script>
+</body>
+</html>

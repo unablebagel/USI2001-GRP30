@@ -1,0 +1,4096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DBS digibank</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+
+  body {
+    background: #111;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+  }
+
+  /* ── Phone Shell ── */
+  .phone-shell {
+    width: 375px;
+    height: 812px;
+    background: #000;
+    border-radius: 52px;
+    padding: 12px;
+    box-shadow:
+      0 0 0 1px #444,
+      0 0 0 2px #222,
+      0 50px 100px rgba(0,0,0,0.9),
+      inset 0 0 0 1px #333;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    background: white;
+    border-radius: 42px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Notch */
+  .notch {
+    position: absolute;
+    top: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 150px; height: 30px;
+    background: #000;
+    border-radius: 0 0 20px 20px;
+    z-index: 200;
+  }
+
+  /* ── Screen System ── */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    background: white;
+  }
+  .screen.active { display: flex; }
+
+  /* ── Status Bar ── */
+  .sb {
+    height: 44px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 20px 6px;
+    flex-shrink: 0;
+    font-size: 15px;
+    font-weight: 600;
+    position: relative;
+    z-index: 10;
+  }
+  .sb-icons { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; }
+  .sb-icons svg { height: 12px; }
+
+  /* ══════════════════════════════════════════
+     SCREEN: PRE-LOGIN
+  ══════════════════════════════════════════ */
+  #sc-prelogin { background: #000; }
+
+  .prelogin-hero {
+    height: 310px;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, #0c1825 0%, #162438 30%, #1f3550 60%, #264d70 100%);
+  }
+  /* Jewel Changi dome */
+  .jewel-dome-outer {
+    position: absolute;
+    bottom: -20px; left: 50%;
+    transform: translateX(-50%);
+    width: 320px; height: 220px;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    border-bottom: none;
+    border-radius: 160px 160px 0 0;
+  }
+  .jewel-dome-inner {
+    position: absolute;
+    bottom: -20px; left: 50%;
+    transform: translateX(-50%);
+    width: 240px; height: 170px;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-bottom: none;
+    border-radius: 120px 120px 0 0;
+  }
+  .jewel-grid-h {
+    position: absolute;
+    width: 100%;
+    background: rgba(255,255,255,0.06);
+    height: 1px;
+  }
+  .jewel-waterfall {
+    position: absolute;
+    bottom: 0;
+    left: 50%; transform: translateX(-50%);
+    width: 22px;
+    height: 160px;
+    background: linear-gradient(180deg, rgba(120,180,255,0.0) 0%, rgba(140,200,255,0.5) 30%, rgba(160,210,255,0.7) 70%, rgba(180,220,255,0.4) 100%);
+    filter: blur(4px);
+    border-radius: 50%;
+  }
+  .jewel-splash {
+    position: absolute;
+    bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 80px; height: 20px;
+    background: radial-gradient(ellipse, rgba(160,210,255,0.4) 0%, transparent 70%);
+    filter: blur(6px);
+  }
+  .jewel-trees {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 80px;
+    background: linear-gradient(to top, rgba(20,50,20,0.6) 0%, transparent 100%);
+  }
+  .jewel-overlay {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 100px;
+    background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%);
+  }
+  .prelogin-top-icons {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    padding: 14px 20px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 5;
+  }
+  .notif-wrap { position: relative; }
+  .notif-icon { font-size: 24px; color: white; line-height: 1; }
+  .notif-num {
+    position: absolute;
+    top: -3px; right: -6px;
+    background: #E31837;
+    border: 2px solid #000;
+    border-radius: 50%;
+    width: 16px; height: 16px;
+    font-size: 9px;
+    font-weight: 700;
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .help-icon {
+    width: 28px; height: 28px;
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 14px; font-weight: 700;
+  }
+
+  .prelogin-body {
+    background: #000;
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 0 20px;
+  }
+  .prelogin-body::-webkit-scrollbar { display: none; }
+
+  .warning-card {
+    background: rgba(255,255,255,0.09);
+    margin: 12px 14px 0;
+    border-radius: 10px;
+    padding: 11px 13px;
+  }
+  .warning-card p {
+    color: rgba(255,255,255,0.82);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .peek-hint {
+    text-align: center;
+    padding: 14px 0 10px;
+    color: rgba(255,255,255,0.45);
+    font-size: 13px;
+    letter-spacing: 0.2px;
+  }
+  .peek-hint strong {
+    display: block;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    margin-top: 3px;
+    letter-spacing: 0.5px;
+  }
+
+  .quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 4px 8px 10px;
+  }
+  .qa-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 6px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: rgba(255,255,255,0.05);
+  }
+  .qa-icon {
+    width: 54px; height: 54px;
+    border-radius: 16px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .qa-icon.red { background: #E31837; }
+  .qa-icon.outline {
+    background: rgba(255,255,255,0.08);
+    border: 1.5px solid rgba(255,255,255,0.18);
+  }
+  .qa-icon img, .qa-icon svg { width: 26px; height: 26px; }
+  .qa-label {
+    color: rgba(255,255,255,0.88);
+    font-size: 12px;
+    text-align: center;
+    line-height: 1.3;
+    font-weight: 400;
+  }
+
+  /* bottom promo banner */
+  .promo-banner {
+    background: #f97316;
+    margin: 6px 14px 0;
+    border-radius: 10px;
+    height: 80px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  /* ══════════════════════════════════════════
+     SCREEN: LOGIN
+  ══════════════════════════════════════════ */
+  #sc-login {
+    background: linear-gradient(175deg, #5a6a8a 0%, #4a5a7a 20%, #6a5a7a 50%, #7a5a6a 75%, #8a6a5a 100%);
+  }
+
+  .login-close {
+    font-size: 20px;
+    color: rgba(255,255,255,0.8);
+    cursor: pointer;
+    width: 36px;
+    line-height: 1;
+  }
+
+  .login-dbs-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 28px;
+    margin-bottom: 32px;
+  }
+  .login-dbs-logo .x-mark {
+    width: 26px; height: 26px;
+    background: #E31837;
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 14px;
+    font-weight: 900;
+  }
+  .login-dbs-logo .dbs-text {
+    font-size: 24px;
+    font-weight: 800;
+    color: white;
+    letter-spacing: 2px;
+  }
+
+  .login-card {
+    background: white;
+    border-radius: 14px;
+    margin: 0 22px;
+    overflow: hidden;
+  }
+  .login-field {
+    padding: 16px 18px;
+    font-size: 16px;
+    color: #888;
+    border-bottom: 1px solid #f0f0f0;
+    display: flex;
+    align-items: center;
+  }
+  .login-field:last-child { border-bottom: none; }
+  .login-field input {
+    border: none;
+    outline: none;
+    font-size: 16px;
+    color: #1a1a1a;
+    width: 100%;
+    background: transparent;
+    font-family: inherit;
+  }
+  .login-field input::placeholder { color: #c0c0c0; }
+
+  .login-forgot-new {
+    padding: 12px 22px 0;
+    font-size: 13.5px;
+    color: rgba(255,255,255,0.75);
+  }
+  .login-forgot-new u { cursor: pointer; }
+
+  .login-row {
+    display: flex;
+    gap: 10px;
+    margin: 28px 22px 0;
+    align-items: center;
+  }
+  .login-btn {
+    flex: 1;
+    background: #E31837;
+    border-radius: 10px;
+    padding: 17px;
+    text-align: center;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+  }
+  .login-btn:active { background: #c0102a; }
+  .login-btn-dim { opacity: 0.4; pointer-events: none; }
+
+  .login-fp-btn {
+    width: 52px; height: 52px;
+    border: 1.5px solid rgba(255,255,255,0.45);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .login-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 28px 22px 0;
+  }
+  .login-divider-line {
+    flex: 1;
+    height: 1px;
+    background: rgba(255,255,255,0.25);
+  }
+  .login-divider-text {
+    font-size: 13px;
+    color: rgba(255,255,255,0.7);
+    white-space: nowrap;
+  }
+
+  .login-get-started {
+    margin: 16px 22px 0;
+    border: 1.5px solid rgba(255,255,255,0.45);
+    border-radius: 10px;
+    padding: 17px;
+    text-align: center;
+    color: white;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+  }
+
+  /* ══════════════════════════════════════════
+     SCREEN: HOME
+  ══════════════════════════════════════════ */
+  #sc-home { background: #f2f2f7; }
+
+  .home-red-header {
+    background: #E31837;
+    padding: 6px 18px 16px;
+    flex-shrink: 0;
+  }
+  .home-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .home-icons { display: flex; gap: 14px; align-items: center; }
+  .home-icon { font-size: 24px; color: white; position: relative; cursor: pointer; }
+  .home-logout {
+    border: 1.5px solid rgba(255,255,255,0.55);
+    border-radius: 20px;
+    padding: 5px 14px;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .home-promo-card {
+    background: #111;
+    border-radius: 12px;
+    padding: 14px 16px 12px;
+    margin-bottom: 10px;
+  }
+  .home-promo-card h3 {
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 5px;
+  }
+  .home-promo-card p {
+    color: rgba(255,255,255,0.6);
+    font-size: 13px;
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
+  .learn-btn {
+    display: inline-block;
+    background: white;
+    color: black;
+    border-radius: 20px;
+    padding: 6px 18px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .last-login-bar {
+    background: rgba(255,255,255,0.2);
+    border-radius: 8px;
+    padding: 8px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .last-login-bar span { color: rgba(255,255,255,0.9); font-size: 12.5px; }
+  .last-login-bar .x { font-size: 17px; color: white; cursor: pointer; }
+
+  .home-scroll { flex: 1; overflow-y: auto; }
+  .home-scroll::-webkit-scrollbar { display: none; }
+
+  .smart-shortcuts-bar {
+    background: white;
+    padding: 13px 18px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .smart-shortcuts-bar span { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+  .gear-icon { font-size: 20px; color: #666; cursor: pointer; }
+
+  .shortcuts-scroll {
+    background: white;
+    display: flex;
+    overflow-x: auto;
+    padding: 10px 14px 16px;
+    gap: 0;
+    border-bottom: 1px solid #e5e5ea;
+    cursor: grab;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+    user-select: none;
+  }
+  .shortcuts-scroll::-webkit-scrollbar { display: none; }
+  .shortcuts-scroll.dragging { cursor: grabbing; scroll-behavior: auto; }
+  .sc-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 72px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .sc-icon {
+    width: 52px; height: 52px;
+    background: #fff0f3;
+    border-radius: 14px;
+    border: 1px solid #ffdde3;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .sc-label { font-size: 11px; color: #333; text-align: center; line-height: 1.3; max-width: 68px; }
+
+  .accts-tab-row {
+    background: white;
+    display: flex;
+    margin-top: 10px;
+    border-bottom: 1px solid #e5e5ea;
+  }
+  .accts-tab {
+    flex: 1;
+    text-align: center;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #aaa;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  .accts-tab.active { color: #1a1a1a; border-bottom-color: #E31837; }
+
+  .net-worth-row {
+    background: white;
+    padding: 16px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+  }
+  .nw-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+  .nw-new { background: #1a1a1a; color: white; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 4px; }
+  .nw-sub { font-size: 12.5px; color: #888; }
+
+  .deposits-section { background: white; margin-top: 10px; padding: 0 18px; }
+  .dep-header {
+    padding: 14px 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .dep-header-bar { width: 3px; height: 18px; background: #E31837; border-radius: 2px; }
+  .dep-header-text { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+  .dep-row {
+    padding: 14px 0;
+    border-top: 1px solid #f0f0f0;
+    cursor: pointer;
+  }
+  .dep-row h4 { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 3px; }
+  .dep-row p { font-size: 13px; color: #888; }
+
+  .home-bottom-nav {
+    background: white;
+    border-top: 1px solid #e5e5ea;
+    display: flex;
+    padding: 10px 0 24px;
+    flex-shrink: 0;
+  }
+  .bnav {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    font-size: 10px;
+    color: #aaa;
+    cursor: pointer;
+    position: relative;
+  }
+  .bnav.active { color: #E31837; }
+  .bnav-ico { font-size: 24px; line-height: 1; }
+  .bnav-red-dot {
+    position: absolute;
+    top: 1px; right: calc(50% - 16px);
+    width: 7px; height: 7px;
+    background: #E31837;
+    border-radius: 50%;
+  }
+
+  /* ══════════════════════════════════════════
+     SCREEN: PAY & TRANSFER
+  ══════════════════════════════════════════ */
+  #sc-pt { background: white; }
+
+  .pt-top-row {
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #f0f0f0;
+    flex-shrink: 0;
+  }
+  .pt-search {
+    flex: 1;
+    background: #f2f2f7;
+    border-radius: 22px;
+    padding: 10px 16px;
+    font-size: 14px;
+    color: #999;
+  }
+
+  .pt-scroll { flex: 1; overflow-y: auto; }
+  .pt-scroll::-webkit-scrollbar { display: none; }
+
+  .pt-icons-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 14px 10px 10px;
+    gap: 14px;
+  }
+  .pt-ico-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  .pt-ico-box {
+    width: 58px; height: 58px;
+    background: #fff0f3;
+    border-radius: 16px;
+    border: 1px solid #ffdde3;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 25px;
+    position: relative;
+  }
+  .pt-ico-label { font-size: 11px; color: #333; text-align: center; line-height: 1.3; }
+  .new-badge-red {
+    position: absolute;
+    top: -6px; right: -6px;
+    background: #E31837;
+    color: white;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 4px;
+  }
+
+  .expand-row {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0 8px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  .expand-circle {
+    width: 34px; height: 34px;
+    background: #f2f2f7;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; color: #888;
+    cursor: pointer;
+  }
+
+  .recent-tabs-row {
+    display: flex;
+    border-bottom: 1px solid #e5e5ea;
+    padding: 0 18px;
+  }
+  .rt {
+    padding: 13px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #bbb;
+    border-bottom: 2.5px solid transparent;
+    cursor: pointer;
+  }
+  .rt.active { color: #E31837; border-bottom-color: #E31837; }
+
+  .add-recip-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 15px 18px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+  }
+  .plus-circle {
+    width: 42px; height: 42px;
+    background: #f2f2f7;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: #555;
+  }
+  .recip-group-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+  }
+  .rg-bubble {
+    background: #e8e8ed;
+    border-radius: 50%;
+    width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; color: #555;
+  }
+
+  /* ══════════════════════════════════════════
+     SCREEN: PAYNOW MENU
+  ══════════════════════════════════════════ */
+  #sc-pnmenu { background: #f2f2f7; }
+
+  .std-nav-bar {
+    background: white;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid #e5e5ea;
+    flex-shrink: 0;
+  }
+  .nav-back-btn {
+    font-size: 22px;
+    color: #E31837;
+    cursor: pointer;
+    line-height: 1;
+    margin-top: -1px;
+  }
+  .std-nav-title { font-size: 17px; font-weight: 700; color: #1a1a1a; }
+
+  .seg-tabs {
+    background: white;
+    display: flex;
+    border-bottom: 1px solid #e5e5ea;
+    flex-shrink: 0;
+  }
+  .seg-tab {
+    flex: 1;
+    text-align: center;
+    padding: 14px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #aaa;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+  }
+  .seg-tab.active { color: #1a1a1a; border-bottom-color: #E31837; }
+
+  .pn-scroll { flex: 1; overflow-y: auto; }
+  .pn-scroll::-webkit-scrollbar { display: none; }
+
+  .info-tip-row {
+    background: #eef2ff;
+    margin: 12px 14px;
+    border-radius: 10px;
+    padding: 12px 13px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 13.5px;
+    color: #333;
+    line-height: 1.55;
+  }
+  .info-tip-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  .sec-label {
+    padding: 10px 18px 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #888;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .pn-list-block { background: white; }
+  .pn-list-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 17px 18px;
+    border-bottom: 1px solid #f2f2f2;
+    cursor: pointer;
+  }
+  .pn-list-row:active { background: #f8f8f8; }
+  .pn-list-icon { font-size: 22px; width: 30px; text-align: center; flex-shrink: 0; }
+  .pn-list-label { flex: 1; font-size: 16px; color: #1a1a1a; }
+  .pn-list-arrow { color: #c7c7cc; font-size: 18px; }
+
+  /* ══════════════════════════════════════════
+     SCREEN: ENTER MOBILE
+  ══════════════════════════════════════════ */
+  #sc-mobile { background: #f2f2f7; }
+
+  .sheet-header {
+    background: white;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #e5e5ea;
+    flex-shrink: 0;
+  }
+  .sheet-title { font-size: 17px; font-weight: 700; color: #1a1a1a; text-align: center; flex: 1; }
+  .sheet-close { font-size: 20px; color: #888; cursor: pointer; width: 28px; line-height: 1; }
+
+  .white-card {
+    background: white;
+    margin-top: 12px;
+  }
+  .card-section-title {
+    padding: 18px 18px 14px;
+    font-size: 17px;
+    font-weight: 700;
+    color: #1a1a1a;
+  }
+  .field-lbl { font-size: 13px; color: #888; padding: 0 18px; margin-bottom: 8px; }
+  .dropdown-field {
+    margin: 0 18px 16px;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 15px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+    color: #1a1a1a;
+    cursor: pointer;
+    background: white;
+  }
+  .card-divider { height: 1px; background: #f0f0f0; margin: 0 18px 14px; }
+
+  .mobile-row {
+    margin: 0 18px 10px;
+    border: 2px solid #1a56c4;
+    border-radius: 10px;
+    display: flex;
+    align-items: stretch;
+    background: white;
+    overflow: hidden;
+  }
+  .cc-box {
+    padding: 14px 13px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a1a1a;
+    border-right: 1px solid #e0e0e0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .cc-chevron { font-size: 12px; color: #888; margin-top: 1px; }
+  .mobile-input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 16px;
+    padding: 14px 13px;
+    color: #1a1a1a;
+    background: white;
+    -webkit-appearance: none;
+    font-family: inherit;
+  }
+  .mobile-input::placeholder { color: #c7c7cc; }
+  .contact-pick-icon {
+    padding: 14px 13px;
+    font-size: 22px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+  }
+
+  .verified-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 20px 6px;
+    font-size: 14px;
+    color: #30a05a;
+    font-weight: 600;
+  }
+  .verified-line .ck { font-size: 16px; }
+  .recip-name-line {
+    padding: 2px 20px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a1a1a;
+    font-style: italic;
+  }
+
+  .bottom-action {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: #E31837;
+    padding: 20px;
+    text-align: center;
+    color: white;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .bottom-action:active { background: #c0102a; }
+  .bottom-action.dim { background: #f0a8b0; cursor: default; }
+
+  /* ══════════════════════════════════════════
+     SCREEN: CONTACTS
+  ══════════════════════════════════════════ */
+  #sc-contacts { background: #f2f2f7; }
+
+  .contacts-search-bar {
+    background: white;
+    padding: 12px 18px 12px;
+    border-bottom: 1px solid #e5e5ea;
+    flex-shrink: 0;
+  }
+  .contacts-search-inner {
+    background: #f2f2f7;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 15px;
+    color: #aaa;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .contacts-scroll { flex: 1; overflow-y: auto; position: relative; }
+  .contacts-scroll::-webkit-scrollbar { display: none; }
+
+  .alpha-sidebar {
+    position: absolute;
+    right: 6px;
+    top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    z-index: 10;
+  }
+  .alpha-char {
+    font-size: 11px;
+    color: #1a56c4;
+    font-weight: 600;
+    padding: 1px 4px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .alpha-char.dim { color: #c7c7cc; }
+
+  .contact-section-hdr {
+    background: #f2f2f7;
+    padding: 7px 18px 5px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #555;
+  }
+  .contact-item {
+    background: white;
+    padding: 14px 18px;
+    border-bottom: 1px solid #f5f5f5;
+    cursor: pointer;
+  }
+  .contact-item:active { background: #f0f0f0; }
+  .contact-item-name { font-size: 15.5px; font-weight: 600; color: #1a1a1a; margin-bottom: 3px; }
+  .contact-item-num { font-size: 13px; color: #888; }
+
+  /* ══════════════════════════════════════════
+     SCREEN: PRIMARY SOURCE MODAL
+  ══════════════════════════════════════════ */
+  #sc-primarymodal { background: #f2f2f7; }
+
+  .blurred-bg { opacity: 0.35; pointer-events: none; }
+
+  .overlay-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.48);
+    display: flex;
+    align-items: flex-end;
+    z-index: 50;
+  }
+  .bottom-sheet {
+    background: white;
+    border-radius: 20px 20px 0 0;
+    padding: 28px 24px 36px;
+    width: 100%;
+  }
+  .bs-title { font-size: 19px; font-weight: 700; text-align: center; margin-bottom: 24px; }
+  .bs-icon-wrap {
+    width: 72px; height: 72px;
+    margin: 0 auto 18px;
+    background: #fff8f8;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .bs-coin { font-size: 34px; color: #E31837; }
+  .bs-sparkle {
+    position: absolute;
+    font-size: 14px;
+    top: -2px; right: -2px;
+  }
+  .bs-body {
+    font-size: 15px;
+    color: #444;
+    line-height: 1.65;
+    text-align: center;
+    margin-bottom: 26px;
+  }
+  .bs-ok-btn {
+    background: #E31837;
+    border-radius: 12px;
+    padding: 18px;
+    text-align: center;
+    color: white;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .bs-ok-btn:active { background: #c0102a; }
+
+  /* Sender/recipient bars used in amount + modal */
+  .sender-strip {
+    background: #f8f8f8;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #e8e8e8;
+    flex-shrink: 0;
+  }
+  .sender-red-avatar {
+    width: 40px; height: 40px;
+    background: #E31837;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 900; color: white;
+    flex-shrink: 0;
+  }
+  .sender-details { flex: 1; }
+  .sender-acct-name { font-size: 14px; font-weight: 700; color: #1a1a1a; }
+  .sender-acct-sub { font-size: 12px; color: #888; margin-top: 2px; }
+
+  .recip-strip {
+    background: white;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #e8e8e8;
+    flex-shrink: 0;
+  }
+  .recip-initials {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .recip-details { flex: 1; }
+  .recip-name-text { font-size: 14.5px; font-weight: 700; color: #1a1a1a; }
+  .recip-mobile-text { font-size: 12px; color: #888; margin-top: 2px; }
+  .pn-tag {
+    background: #eef2ff;
+    border: 1px solid #3b5bdb;
+    border-radius: 5px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #3b5bdb;
+    flex-shrink: 0;
+  }
+
+  /* ══════════════════════════════════════════
+     SCREEN: AMOUNT
+  ══════════════════════════════════════════ */
+  #sc-amount { background: #f2f2f7; }
+
+  .amt-dark-block {
+    background: #1a1a2e;
+    padding: 18px 20px 16px;
+    flex-shrink: 0;
+  }
+  .amt-you-send { color: rgba(255,255,255,0.55); font-size: 14px; margin-bottom: 4px; }
+  .amt-currency-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .amt-sgd { color: white; font-size: 20px; font-weight: 700; }
+  .amt-number { color: white; font-size: 46px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .amt-limit-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .amt-limit-txt { color: rgba(255,255,255,0.45); font-size: 12.5px; }
+  .amt-change-link { color: #E31837; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .amt-change-link::after { content: ' ›'; }
+
+  .comment-block {
+    background: white;
+    margin-top: 10px;
+    padding: 16px 18px;
+  }
+  .comment-block-lbl { font-size: 14px; color: #444; font-weight: 500; margin-bottom: 10px; }
+  .comment-field {
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 15.5px;
+    color: #1a1a1a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .comment-count { font-size: 12px; color: #c7c7cc; text-align: right; margin-top: 6px; }
+
+  .manage-pn-tip {
+    background: #eef2ff;
+    border-left: 3px solid #3b5bdb;
+    margin: 12px 18px;
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    color: #444;
+    line-height: 1.55;
+  }
+
+  .amt-scroll { flex: 1; overflow-y: auto; }
+  .amt-scroll::-webkit-scrollbar { display: none; }
+
+  /* ══════════════════════════════════════════
+     SCREEN: REVIEW
+  ══════════════════════════════════════════ */
+  #sc-review { background: #f2f2f7; }
+
+  .review-scroll { flex: 1; overflow-y: auto; }
+  .review-scroll::-webkit-scrollbar { display: none; }
+
+  .review-title-txt {
+    padding: 20px 18px 14px;
+    font-size: 22px;
+    font-weight: 800;
+    color: #1a1a1a;
+  }
+  .review-send-block {
+    background: #1a1a2e;
+    margin: 0 16px 14px;
+    border-radius: 14px;
+    padding: 20px;
+    color: white;
+  }
+  .rsb-label { font-size: 13px; color: rgba(255,255,255,0.55); margin-bottom: 5px; }
+  .rsb-amount-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .rsb-cur { font-size: 19px; font-weight: 700; }
+  .rsb-num { font-size: 42px; font-weight: 700; letter-spacing: -1px; }
+
+  .details-toggle {
+    background: #f8f8f8;
+    margin: 0 16px 2px;
+    border-radius: 10px 10px 0 0;
+    padding: 15px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid #e8e8e8;
+    border-bottom: none;
+  }
+  .details-body {
+    background: white;
+    margin: 0 16px;
+    border-radius: 0 0 10px 10px;
+    overflow: hidden;
+    border: 1px solid #e8e8e8;
+    border-top: none;
+  }
+  .detail-row {
+    padding: 14px 16px;
+    border-bottom: 1px solid #f5f5f5;
+  }
+  .detail-row:last-child { border-bottom: none; }
+  .dr-label { font-size: 12px; color: #999; margin-bottom: 4px; }
+  .dr-value { font-size: 15px; font-weight: 600; color: #1a1a1a; }
+  .dr-sub { font-size: 13px; color: #3b5bdb; margin-top: 2px; }
+  .dr-sub-grey { font-size: 13px; color: #888; margin-top: 2px; }
+
+  .terms-txt {
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #888;
+    text-align: center;
+  }
+  .terms-txt u { color: #3b5bdb; cursor: pointer; }
+
+  .transfer-btn {
+    background: #E31837;
+    padding: 20px;
+    text-align: center;
+    color: white;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    flex-shrink: 0;
+  }
+  .transfer-btn:active { background: #c0102a; }
+
+  /* ══════════════════════════════════════════
+     SCREEN: OTP
+  ══════════════════════════════════════════ */
+  #sc-otp { background: #f2f2f7; }
+
+  .otp-tab-row {
+    background: white;
+    display: flex;
+    border-bottom: 1px solid #e5e5ea;
+    flex-shrink: 0;
+  }
+  .otp-tab {
+    flex: 1;
+    text-align: center;
+    padding: 14px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #aaa;
+    border-bottom: 3px solid transparent;
+    cursor: pointer;
+  }
+  .otp-tab.active { color: #1a1a1a; border-bottom-color: #E31837; }
+
+  .otp-card {
+    background: white;
+    margin: 14px 16px 0;
+    border-radius: 12px;
+    padding: 20px 18px;
+  }
+  .otp-msg-txt {
+    font-size: 14.5px;
+    color: #444;
+    line-height: 1.65;
+    margin-bottom: 22px;
+  }
+  .resend-otp {
+    display: flex;
+    justify-content: center;
+  }
+  .resend-pill {
+    border: 1.5px solid #e0e0e0;
+    border-radius: 22px;
+    padding: 9px 24px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #aaa;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+  }
+
+  .otp-dots-container {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    padding: 32px 20px;
+    background: white;
+    margin: 0 16px;
+    border-radius: 0 0 12px 12px;
+    border-top: 1px solid #f0f0f0;
+  }
+  .otp-dot {
+    width: 14px; height: 14px;
+    background: #e0e0e0;
+    border-radius: 50%;
+    transition: background 0.15s;
+  }
+  .otp-dot.on { background: #1a1a1a; }
+
+  .otp-sim-btn {
+    margin: 24px 18px 0;
+    text-align: center;
+    background: #E31837;
+    border-radius: 12px;
+    padding: 16px;
+    color: white;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .otp-sim-btn:active { background: #c0102a; }
+
+  /* ══════════════════════════════════════════
+     SCREEN: SUCCESS
+  ══════════════════════════════════════════ */
+  #sc-success { background: white; }
+
+  .success-topbar {
+    padding: 12px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #f0f0f0;
+    flex-shrink: 0;
+  }
+  .suc-icon { font-size: 24px; color: #555; cursor: pointer; }
+
+  .success-scroll { flex: 1; overflow-y: auto; }
+  .success-scroll::-webkit-scrollbar { display: none; }
+
+  .success-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 20px 20px;
+  }
+  .suc-green-ring {
+    width: 78px; height: 78px;
+    background: #2dac5c;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 36px; color: white;
+    box-shadow: 0 0 0 14px rgba(45,172,92,0.12);
+    margin-bottom: 16px;
+    position: relative;
+  }
+  /* sparkle dots */
+  .suc-spark {
+    position: absolute;
+    width: 6px; height: 6px;
+    background: #fda4a4;
+    border-radius: 50%;
+  }
+  .suc-spark-1 { top: -10px; left: 50%; transform: translateX(-50%); }
+  .suc-spark-2 { top: 10px; right: -12px; }
+  .suc-spark-3 { bottom: 8px; right: -10px; }
+  .suc-spark-4 { top: 6px; left: -12px; }
+  .suc-spark-5 { bottom: 4px; left: -10px; }
+  .small-num-spark { position: absolute; font-size: 11px; color: #f87171; font-weight: 700; }
+  .snk-1 { top: -18px; left: calc(50% + 14px); }
+  .snk-6 { top: -18px; left: calc(50% - 22px); }
+  .snk-7 { bottom: -14px; right: -16px; }
+
+  .suc-title { font-size: 28px; font-weight: 800; color: #1a1a1a; margin-bottom: 5px; }
+  .suc-date { font-size: 14px; color: #888; }
+
+  .suc-send-card {
+    background: #1a1a2e;
+    margin: 14px 16px;
+    border-radius: 14px;
+    padding: 20px;
+    color: white;
+  }
+  .ssc-label { font-size: 13px; color: rgba(255,255,255,0.55); margin-bottom: 4px; }
+  .ssc-row { display: flex; justify-content: space-between; align-items: baseline; }
+  .ssc-cur { font-size: 19px; font-weight: 700; }
+  .ssc-num { font-size: 42px; font-weight: 700; letter-spacing: -1px; }
+
+  .finished-line {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 18px;
+    font-size: 14px;
+    color: #888;
+    border-bottom: 1px solid #f0f0f0;
+    border-top: 1px solid #f0f0f0;
+    margin-top: 4px;
+  }
+  .log-out-link { color: #E31837; font-weight: 700; cursor: pointer; }
+
+  .suc-actions {
+    display: flex;
+    gap: 12px;
+    padding: 16px 18px 30px;
+  }
+  .sa-outline {
+    flex: 1;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a1a1a;
+    cursor: pointer;
+  }
+  .sa-red {
+    flex: 1;
+    background: #E31837;
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+  }
+  .sa-red:active { background: #c0102a; }
+
+  /* ── Numpad ── */
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .np-key {
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 400;
+    color: #1a1a1a;
+    padding: 18px 0;
+    cursor: pointer;
+    transition: background 0.08s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .np-key:active { background: #e5e5ea; }
+  .np-del { font-size: 20px; color: #555; }
+
+  /* ── Instruction Banner ── */
+  .inst-banner {
+    position: absolute;
+    bottom: 70px;
+    left: 12px; right: 12px;
+    background: rgba(20, 20, 40, 0.93);
+    border-radius: 14px;
+    padding: 13px 16px 13px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.35);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .screen:hover .inst-banner,
+  .screen:hover .inst-banner[style*="position:relative"] {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  /* inline-flow banners (success, statement) */
+  .inst-banner[style*="position:relative"] {
+    position: relative !important;
+    bottom: auto !important;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .inst-banner.top {
+    bottom: auto;
+    top: 52px;
+  }
+  .inst-icon {
+    font-size: 18px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .inst-text {
+    flex: 1;
+  }
+  .inst-step {
+    font-size: 10px;
+    font-weight: 700;
+    color: #E31837;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .inst-msg {
+    font-size: 13px;
+    color: rgba(255,255,255,0.92);
+    line-height: 1.5;
+    font-weight: 400;
+  }
+
+  /* ══════════════════════════════════════════
+     SCREEN: eDOCUMENTS
+  ══════════════════════════════════════════ */
+  #sc-edocs { background: #f2f2f7; }
+
+  .edocs-filter-row {
+    display: flex;
+    gap: 10px;
+    padding: 14px 16px;
+    background: white;
+    border-bottom: 1px solid #e5e5ea;
+  }
+  .edocs-filter-btn {
+    flex: 1;
+    border: 1px solid #c7c7cc;
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: #1a1a1a;
+    background: white;
+    cursor: pointer;
+  }
+  .edocs-month-hdr {
+    padding: 10px 16px 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #888;
+    letter-spacing: 0.5px;
+    background: #f2f2f7;
+  }
+  .edocs-item {
+    background: white;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid #f0f0f0;
+    cursor: pointer;
+  }
+  .edocs-item:active { background: #f8f8f8; }
+  .edocs-bank-icon {
+    width: 42px; height: 42px;
+    border: 1.5px solid #ddd;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .edocs-item-body { flex: 1; }
+  .edocs-item-type { font-size: 11px; font-weight: 700; color: #888; letter-spacing: 0.3px; margin-bottom: 3px; }
+  .edocs-item-name { font-size: 14px; font-weight: 500; color: #1a1a1a; margin-bottom: 2px; }
+  .edocs-item-date { font-size: 12px; color: #aaa; }
+  .edocs-dl-icon { font-size: 20px; color: #aaa; flex-shrink: 0; }
+
+  /* ══════════════════════════════════════════
+     SCREEN: STATEMENT
+  ══════════════════════════════════════════ */
+  #sc-statement { background: white; }
+
+  .stmt-scroll { flex: 1; overflow-y: auto; }
+  .stmt-scroll::-webkit-scrollbar { display: none; }
+
+  .stmt-page {
+    background: white;
+    padding: 18px 18px 10px;
+  }
+  .stmt-logo-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stmt-dbs-logo {
+    background: #E31837;
+    color: white;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 4px 8px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+  }
+  .stmt-posb-logo {
+    color: #1a56c4;
+    font-size: 13px;
+    font-weight: 800;
+    border: 2px solid #1a56c4;
+    border-radius: 50%;
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .stmt-type-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #333;
+    text-align: right;
+  }
+  .stmt-addr-block {
+    font-size: 12.5px;
+    color: #333;
+    line-height: 1.7;
+    padding: 10px 0 14px;
+    border-bottom: 1px solid #e0e0e0;
+    margin-bottom: 14px;
+  }
+  .stmt-section-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #1a1a1a;
+    margin-bottom: 4px;
+  }
+  .stmt-as-of {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 12px;
+  }
+  .stmt-pill {
+    display: inline-block;
+    background: #1a1a1a;
+    color: white;
+    border-radius: 20px;
+    padding: 5px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .stmt-sub-bar {
+    background: #e8e8ed;
+    border-radius: 6px;
+    padding: 6px 12px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #555;
+    margin-bottom: 10px;
+  }
+  .stmt-summary-lbl { font-size: 12px; color: #555; margin-bottom: 8px; font-weight: 600; }
+  .stmt-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .stmt-table th {
+    text-align: left;
+    color: #888;
+    font-weight: 600;
+    padding: 6px 4px;
+    border-bottom: 1px solid #e0e0e0;
+    font-size: 11px;
+  }
+  .stmt-table th:last-child,
+  .stmt-table td:last-child { text-align: right; }
+  .stmt-table td {
+    padding: 8px 4px;
+    color: #1a1a1a;
+    border-bottom: 1px solid #f5f5f5;
+    vertical-align: top;
+  }
+  .stmt-page-footer {
+    text-align: center;
+    font-size: 10px;
+    color: #aaa;
+    padding: 10px 0 6px;
+    border-top: 1px solid #e0e0e0;
+    margin-top: 8px;
+  }
+  .stmt-divider {
+    height: 8px;
+    background: #f2f2f7;
+    margin: 0 -18px;
+  }
+  .stmt-txn-acct-bar {
+    background: #e8f4e8;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    color: #2a7a2a;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  /* ── Slide transitions ── */
+  @keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+  @keyframes slideInLeft {
+    from { transform: translateX(-40%); }
+    to { transform: translateX(0); }
+  }
+  .slide-right { animation: slideInRight 0.3s cubic-bezier(0.3,0,0.2,1) forwards; }
+  .slide-left  { animation: slideInLeft  0.3s cubic-bezier(0.3,0,0.2,1) forwards; }
+</style>
+</head>
+<body>
+
+<div class="phone-shell">
+  <div class="phone-screen">
+    <div class="notch"></div>
+
+    <!-- ██████████████████ PRE-LOGIN ██████████████████ -->
+    <div class="screen active" id="sc-prelogin">
+      <!-- hero image area -->
+      <div class="prelogin-hero">
+        <div class="prelogin-top-icons">
+          <div class="notif-wrap">
+            <div class="notif-icon">🔔</div>
+            <div class="notif-num">4</div>
+          </div>
+          <div class="help-icon">?</div>
+        </div>
+
+        <!-- Jewel Changi art -->
+        <div class="jewel-dome-outer"></div>
+        <div class="jewel-dome-inner"></div>
+        <div style="position:absolute;top:90px;left:0;right:0;">
+          <div class="jewel-grid-h" style="top:40px;"></div>
+          <div class="jewel-grid-h" style="top:80px;"></div>
+          <div class="jewel-grid-h" style="top:120px;"></div>
+        </div>
+        <div class="jewel-waterfall"></div>
+        <div class="jewel-splash"></div>
+        <div class="jewel-trees"></div>
+        <div class="jewel-overlay"></div>
+
+        <!-- Status bar overlay -->
+        <div class="sb" style="position:absolute;top:0;left:0;right:0;color:white;background:transparent;">
+          <span class="time">16:18</span>
+          <div class="sb-icons" style="color:white;">
+            <span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:white;color:#000;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- body on black -->
+      <div class="prelogin-body">
+        <div class="warning-card">
+          <p>Stay vigilant against impersonators. MAS, the police and banks will never ask for your banking credentials or request fund transfers.</p>
+        </div>
+
+        <div class="peek-hint">
+          Tap and hold to
+          <strong>PEEK BALANCE</strong>
+        </div>
+
+        <div class="quick-actions-grid">
+          <div class="qa-item" onclick="nav('sc-login')">
+            <div class="qa-icon red">
+              <svg viewBox="0 0 24 24" fill="white"><path d="M18 6L6 18M6 6l12 12" stroke="white" stroke-width="3" stroke-linecap="round"/></svg>
+            </div>
+            <div class="qa-label">Log In</div>
+          </div>
+          <div class="qa-item">
+            <div class="qa-icon outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <div class="qa-label">Digital Token</div>
+          </div>
+          <div class="qa-item" onclick="loginThenContacts()">
+            <div class="qa-icon outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M15 8H9m6 4H9m3 4H9"/></svg>
+            </div>
+            <div class="qa-label">PayNow</div>
+          </div>
+          <div class="qa-item">
+            <div class="qa-icon outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <div class="qa-label">Overseas Transfer</div>
+          </div>
+          <div class="qa-item" onclick="loginThenScanPay()">
+            <div class="qa-icon outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"><path d="M2 8h20M2 8v11a1 1 0 001 1h18a1 1 0 001-1V8M2 8l2-4h16l2 4"/><circle cx="12" cy="13" r="2"/></svg>
+            </div>
+            <div class="qa-label">Scan & Pay</div>
+          </div>
+          <div class="qa-item">
+            <div class="qa-icon outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+            </div>
+            <div class="qa-label">Apply & More Services</div>
+          </div>
+        </div>
+
+        <!-- CNY promo banner -->
+        <div class="promo-banner">
+          <div style="font-size:11px;color:rgba(255,255,255,0.6);">Seasonal promotion</div>
+        </div>
+      </div>
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:16px;">
+        <div class="inst-icon">👆</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 1 of 10 — Home Screen</div>
+          <div class="inst-msg">Tap <strong style="color:white;">PayNow</strong> in the quick actions grid to begin a PayNow transfer, or tap <strong style="color:white;">Log In</strong> to access your full account.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ██████████████████ LOGIN ██████████████████ -->
+    <div class="screen" id="sc-login">
+      <div class="sb" style="color:rgba(255,255,255,0.85);">
+        <span class="time">15:21</span>
+        <div class="sb-icons" style="color:rgba(255,255,255,0.85);">
+          <span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:rgba(255,255,255,0.9);color:#000;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">54</span>
+        </div>
+      </div>
+
+      <div style="padding:10px 22px 0;">
+        <div class="login-close" onclick="nav('sc-prelogin','back')">✕</div>
+      </div>
+
+      <div class="login-dbs-logo">
+        <div class="x-mark">✕</div>
+        <div class="dbs-text">DBS</div>
+      </div>
+
+      <!-- User ID + PIN card -->
+      <div class="login-card">
+        <div class="login-field">
+          <input type="text" id="login-userid" placeholder="User ID" autocomplete="off">
+        </div>
+        <div class="login-field">
+          <input type="password" id="login-pin" placeholder="PIN" maxlength="6" inputmode="numeric" oninput="onPinInput(this.value)">
+        </div>
+      </div>
+
+      <div class="login-forgot-new">Forgot <u>UserID</u> or <u>PIN</u>?</div>
+
+      <div class="login-row">
+        <div class="login-btn login-btn-dim" id="login-btn" onclick="doLogin()">LOG IN</div>
+        <div class="login-fp-btn">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.5" stroke-linecap="round">
+            <path d="M12 1C8.5 1 5.5 3.1 4.2 6.1"/>
+            <path d="M3.4 9.5C3.1 10.3 3 11.1 3 12c0 3 1 5.7 2.8 7.8"/>
+            <path d="M7.6 4.5C8.9 3.5 10.4 3 12 3c4.4 0 8 3.6 8 8 0 1.5-.4 2.8-1 4"/>
+            <path d="M12 7c-2.8 0-5 2.2-5 5 0 1.6.3 3.1.9 4.4"/>
+            <path d="M12 9c-1.7 0-3 1.3-3 3 0 2.2.5 4.2 1.4 6"/>
+            <path d="M12 11v.01"/>
+            <path d="M14.5 12c0 1.5-.5 2.9-1.3 4"/>
+            <path d="M17 12c0 2.8-1 5.3-2.6 7.2"/>
+          </svg>
+        </div>
+      </div>
+
+      <div class="login-divider">
+        <div class="login-divider-line"></div>
+        <div class="login-divider-text">New to digibank?</div>
+        <div class="login-divider-line"></div>
+      </div>
+
+      <div class="login-get-started">GET STARTED</div>
+
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:16px;">
+        <div class="inst-icon">🔐</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 2 of 10 — Login</div>
+          <div class="inst-msg">Enter any <strong style="color:white;">User ID</strong> and a <strong style="color:white;">6-digit PIN</strong>. The LOG IN button unlocks once exactly 6 PIN digits are entered.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ██████████████████ HOME ██████████████████ -->
+    <div class="screen" id="sc-home" style="background:#f2f2f7;">
+      <div class="sb" style="background:#E31837;color:white;">
+        <span class="time">17:10</span>
+        <div class="sb-icons" style="color:white;">
+          <span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:white;color:#000;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">68</span>
+        </div>
+      </div>
+
+      <div class="home-red-header">
+        <!-- Header row: bell, eye, chat, logout -->
+        <div class="home-header-row">
+          <div class="home-icons">
+            <div class="home-icon" style="position:relative;">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <div class="notif-num" style="border-color:#E31837;font-size:8px;width:14px;height:14px;">9</div>
+            </div>
+            <div class="home-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="12" rx="10" ry="6"/><circle cx="12" cy="12" r="2.5" fill="white" stroke="none"/></svg>
+            </div>
+            <div class="home-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+          </div>
+          <div class="home-logout" onclick="nav('sc-prelogin','back')" style="cursor:pointer;">LOG OUT</div>
+        </div>
+
+        <!-- Promo card: DBS Live Fresh Card -->
+        <div class="home-promo-card">
+          <h3>DBS Live Fresh Card</h3>
+          <p>Get a Samsonite luggage set (worth S$740).</p>
+          <div class="learn-btn">LEARN MORE</div>
+        </div>
+
+        <!-- Last login bar -->
+        <div class="last-login-bar">
+          <span>Last Login: 31 Mar 2026, 11:03 PM (SG)</span>
+          <span class="x">✕</span>
+        </div>
+      </div>
+
+      <div class="home-scroll">
+        <!-- Smart Shortcuts header -->
+        <div class="smart-shortcuts-bar">
+          <span>Smart Shortcuts</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.8" stroke-linecap="round" class="gear-icon" style="font-size:inherit;"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </div>
+
+        <!-- Shortcuts scroll with SVG icons matching photos -->
+        <div class="shortcuts-scroll" id="shortcuts-scroll"
+             onmousedown="scDragStart(event)" onmousemove="scDragMove(event)" onmouseup="scDragEnd()" onmouseleave="scDragEnd()"
+             ontouchstart="scTouchStart(event)" ontouchmove="scTouchMove(event)" ontouchend="scDragEnd()">
+
+          <div class="sc-item" onclick="txnHistoryNav()">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </div>
+            <div class="sc-label">Transaction History</div>
+          </div>
+
+          <div class="sc-item" onclick="otpThenTransfer()">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+            </div>
+            <div class="sc-label">Transfer Money</div>
+          </div>
+
+          <div class="sc-item">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            </div>
+            <div class="sc-label">Pay Bills</div>
+          </div>
+
+          <div class="sc-item">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/><path d="M7 15h2m4 0h4"/></svg>
+            </div>
+            <div class="sc-label">Pay Credit Card Bill</div>
+          </div>
+
+          <div class="sc-item" onclick="nav('sc-edocs')">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </div>
+            <div class="sc-label">eDocuments</div>
+          </div>
+
+          <div class="sc-item">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <div class="sc-label">Overseas Transfer</div>
+          </div>
+
+          <div class="sc-item">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="7" width="20" height="13" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+            </div>
+            <div class="sc-label">Top Up</div>
+          </div>
+
+          <div class="sc-item">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+            </div>
+            <div class="sc-label">Temporary Credit Limit I...</div>
+          </div>
+
+          <div class="sc-item">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/><line x1="7" y1="15" x2="9" y2="15"/><line x1="11" y1="15" x2="15" y2="15"/></svg>
+            </div>
+            <div class="sc-label">Set up EPS for investments</div>
+          </div>
+
+          <div class="sc-item">
+            <div class="sc-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#E31837" stroke-width="1.6" stroke-linecap="round"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/><circle cx="17" cy="15" r="2"/></svg>
+            </div>
+            <div class="sc-label">Credit Card Limit Review</div>
+          </div>
+        </div>
+
+        <!-- Accounts / Insights tabs -->
+        <div class="accts-tab-row">
+          <div class="accts-tab active">ACCOUNTS</div>
+          <div class="accts-tab">INSIGHTS</div>
+        </div>
+
+        <!-- Net Worth row -->
+        <div class="net-worth-row">
+          <div>
+            <div class="nw-title">Your Net Worth <span class="nw-new">NEW</span></div>
+            <div class="nw-sub">Get a combined view of your finances</div>
+          </div>
+          <span style="font-size:20px;color:#c7c7cc;">›</span>
+        </div>
+
+        <div style="height:10px;background:#f2f2f7;"></div>
+
+        <!-- Deposits -->
+        <div class="deposits-section">
+          <div class="dep-header">
+            <div class="dep-header-bar"></div>
+            <div class="dep-header-text">Deposits</div>
+            <span style="font-size:20px;color:#c7c7cc;margin-left:auto;">›</span>
+          </div>
+          <div class="dep-row" style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h4>DBS Savings Plus Account</h4>
+              <p>XXX-6-XX7245</p>
+            </div>
+            <div style="font-size:13px;font-weight:600;color:#888;padding-top:2px;">Balance</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom nav with SVG icons -->
+      <div class="home-bottom-nav">
+        <div class="bnav active">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="#E31837" stroke="none"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          <span>Home</span>
+        </div>
+        <div class="bnav" onclick="nav('sc-pt')">
+          <div style="position:relative;display:inline-block;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8m-4-4h8"/></svg>
+            <div class="bnav-red-dot"></div>
+          </div>
+          <span>Pay & Transfer</span>
+        </div>
+        <div class="bnav">
+          <div style="position:relative;display:inline-block;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.8" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <div class="bnav-red-dot"></div>
+          </div>
+          <span>digiWealth</span>
+        </div>
+        <div class="bnav">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>More</span>
+        </div>
+      </div>
+
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:80px;">
+        <div class="inst-icon">🏠</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 3 of 10 — Home Dashboard</div>
+          <div class="inst-msg">You are now logged in. Tap <strong style="color:white;">Pay & Transfer</strong> in the bottom bar or <strong style="color:white;">Transfer Money</strong> shortcut for PayNow. Or tap <strong style="color:white;">eDocuments</strong> in the shortcuts to view your bank statements.</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="sc-pt" style="background:white;">
+      <div class="sb" style="color:#000;">
+        <span class="time">16:20</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+      <div class="pt-top-row">
+        <div style="position:relative;font-size:24px;cursor:pointer;">🔔<div class="notif-num">4</div></div>
+        <div class="pt-search">Search for a recipient</div>
+        <span style="font-size:22px;cursor:pointer;">?</span>
+      </div>
+
+      <div class="pt-scroll">
+        <div class="pt-icons-grid">
+          <div class="pt-ico-item" onclick="nav('sc-pnmenu')">
+            <div class="pt-ico-box">💸</div>
+            <div class="pt-ico-label">PayNow</div>
+          </div>
+          <div class="pt-ico-item" onclick="nav('sc-local')">
+            <div class="pt-ico-box">🏦</div>
+            <div class="pt-ico-label">Local</div>
+          </div>
+          <div class="pt-ico-item" onclick="nav('sc-scanpay')">
+            <div class="pt-ico-box">⬛</div>
+            <div class="pt-ico-label">Scan & Pay</div>
+          </div>
+          <div class="pt-ico-item">
+            <div class="pt-ico-box">🌐</div>
+            <div class="pt-ico-label">Overseas</div>
+          </div>
+        </div>
+        <div class="pt-icons-grid" style="padding-top:0;">
+          <div class="pt-ico-item">
+            <div class="pt-ico-box">📋</div>
+            <div class="pt-ico-label">Bills, Cards & GIRO</div>
+          </div>
+          <div class="pt-ico-item">
+            <div class="pt-ico-box">📅</div>
+            <div class="pt-ico-label">Scheduled Transfers</div>
+          </div>
+          <div class="pt-ico-item">
+            <div class="pt-ico-box" style="position:relative;">✍
+              <div class="new-badge-red">NEW</div>
+            </div>
+            <div class="pt-ico-label">EDP</div>
+          </div>
+          <div class="pt-ico-item">
+            <div class="pt-ico-box">💱</div>
+            <div class="pt-ico-label">Exchange Currency</div>
+          </div>
+        </div>
+
+        <div class="expand-row">
+          <div class="expand-circle">∨</div>
+        </div>
+
+        <div class="recent-tabs-row">
+          <div class="rt active">RECENT</div>
+          <div class="rt">ALL</div>
+          <div class="rt">FAVOURITES</div>
+        </div>
+
+        <div class="add-recip-row">
+          <div class="plus-circle">＋</div>
+          <span style="font-size:15px;font-weight:500;color:#1a1a1a;">Add Local Recipient</span>
+        </div>
+        <div class="recip-group-row">
+          <span style="font-size:22px;">📍</span>
+          <span style="flex:1;font-size:15px;font-weight:500;">Local Recipients</span>
+          <div class="rg-bubble">0</div>
+          <span style="font-size:18px;color:#c7c7cc;margin-left:8px;">∨</span>
+        </div>
+        <div class="recip-group-row">
+          <span style="font-size:22px;">🌐</span>
+          <span style="flex:1;font-size:15px;font-weight:500;">Overseas Recipients</span>
+          <div class="rg-bubble">0</div>
+          <span style="font-size:18px;color:#c7c7cc;margin-left:8px;">∨</span>
+        </div>
+      </div>
+
+      <div class="home-bottom-nav">
+        <div class="bnav" onclick="nav('sc-home','back')"><div class="bnav-ico">⌂</div><span>Home</span></div>
+        <div class="bnav active"><div class="bnav-ico">💸</div><span>Pay & Transfer</span></div>
+        <div class="bnav"><div class="bnav-ico">📈</div><div class="bnav-red-dot"></div><span>digiWealth</span></div>
+        <div class="bnav"><div class="bnav-ico">⋯</div><div class="bnav-red-dot"></div><span>More</span></div>
+      </div>
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:80px;">
+        <div class="inst-icon">💸</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 4 of 10 — Pay & Transfer</div>
+          <div class="inst-msg">This is the transfer menu. Tap <strong style="color:white;">PayNow</strong> (top-left icon) to send money using a mobile number or NRIC.</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="sc-pnmenu" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">16:20</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+      <div class="std-nav-bar">
+        <div class="nav-back-btn" onclick="nav('sc-pt','back')">‹</div>
+        <div class="std-nav-title">PayNow</div>
+      </div>
+      <div class="seg-tabs">
+        <div class="seg-tab active">TRANSFER</div>
+        <div class="seg-tab">RECIPIENTS</div>
+      </div>
+      <div class="pn-scroll">
+        <div class="info-tip-row">
+          <div class="info-tip-icon">ℹ</div>
+          <span>Manage <u style="color:#3b5bdb;cursor:pointer;">PayNow Profile</u> receive funds from your mobile, NRIC/FIN or both</span>
+        </div>
+        <div class="sec-label">LOCAL TRANSFER VIA PAYNOW</div>
+        <div class="pn-list-block">
+          <div class="pn-list-row" onclick="nav('sc-mobile')">
+            <div class="pn-list-icon">📱</div>
+            <div class="pn-list-label">PayNow to Mobile</div>
+            <div class="pn-list-arrow">›</div>
+          </div>
+          <div class="pn-list-row">
+            <div class="pn-list-icon">🪪</div>
+            <div class="pn-list-label">PayNow to NRIC/FIN</div>
+            <div class="pn-list-arrow">›</div>
+          </div>
+          <div class="pn-list-row">
+            <div class="pn-list-icon">🏢</div>
+            <div class="pn-list-label">PayNow to UEN</div>
+            <div class="pn-list-arrow">›</div>
+          </div>
+          <div class="pn-list-row">
+            <div class="pn-list-icon">💳</div>
+            <div class="pn-list-label">PayNow to VPA</div>
+            <div class="pn-list-arrow">›</div>
+          </div>
+        </div>
+        <div class="sec-label" style="margin-top:12px;">OVERSEAS TRANSFER VIA PAYNOW ℹ</div>
+        <div class="pn-list-block">
+          <div class="pn-list-row">
+            <div class="pn-list-icon">🇲🇾</div>
+            <div class="pn-list-label">DuitNow (Malaysia)</div>
+            <div style="background:#E31837;color:white;font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px;">NEW</div>
+          </div>
+          <div class="pn-list-row">
+            <div class="pn-list-icon">🇹🇭</div>
+            <div class="pn-list-label">PromptPay (Thailand)</div>
+            <div class="pn-list-arrow">›</div>
+          </div>
+          <div class="pn-list-row">
+            <div class="pn-list-icon">🇮🇳</div>
+            <div class="pn-list-label">UPI (India)</div>
+            <div class="pn-list-arrow">›</div>
+          </div>
+        </div>
+      </div>
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:16px;">
+        <div class="inst-icon">📱</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 5 of 10 — PayNow Menu</div>
+          <div class="inst-msg">Choose how to identify your recipient. Tap <strong style="color:white;">PayNow to Mobile</strong> to send using a Singapore mobile number.</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="sc-mobile" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">16:20</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+      <div class="sheet-header">
+        <div class="sheet-close" onclick="nav('sc-pnmenu','back')">✕</div>
+        <div class="sheet-title">PayNow Transfer</div>
+        <div class="sheet-close" style="opacity:0;">✕</div>
+      </div>
+
+      <div style="flex:1;overflow-y:auto;padding-bottom:80px;">
+        <div class="white-card">
+          <div class="card-section-title">Recipient details</div>
+          <div class="field-lbl">PayNow ID</div>
+          <div class="dropdown-field">
+            <span>Mobile</span>
+            <span style="color:#c7c7cc;font-size:14px;">⌄</span>
+          </div>
+          <div class="card-divider"></div>
+          <div style="padding:0 0 0;"></div>
+        </div>
+
+        <div style="background:white;padding:0 0 16px;">
+          <div class="field-lbl" style="padding-top:14px;">Mobile</div>
+          <div class="mobile-row">
+            <div class="cc-box">+65 <span class="cc-chevron">⌄</span></div>
+            <input class="mobile-input" type="tel" id="mob-inp" placeholder="Enter mobile no" maxlength="8" oninput="onMobileInput(this.value)">
+            <div class="contact-pick-icon" onclick="nav('sc-contacts')">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M6 21v-1a6 6 0 0 1 12 0v1"/></svg>
+            </div>
+          </div>
+          <div id="verified-block" style="display:none;">
+            <div class="verified-line"><span class="ck">✅</span> Verified</div>
+            <div class="recip-name-line" id="recip-name-show"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-action dim" id="next-btn" onclick="mobileNext()">Next</div>
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:74px;">
+        <div class="inst-icon">⌨️</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 6 of 10 — Enter Recipient</div>
+          <div class="inst-msg">Type the recipient's 8-digit Singapore mobile number, or tap the 👤 icon to pick from contacts. Once verified, tap <strong style="color:white;">Next</strong>.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ██████████████████ CONTACTS ██████████████████ -->
+    <div class="screen" id="sc-contacts" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">16:25</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+      <div class="sheet-header">
+        <div class="sheet-close" onclick="nav('sc-mobile','back')">✕</div>
+        <div class="sheet-title">Select from Contacts</div>
+        <div class="sheet-close" style="opacity:0;">✕</div>
+      </div>
+      <div class="contacts-search-bar">
+        <div class="contacts-search-inner">🔍 Search for a name or number</div>
+      </div>
+      <div class="contacts-scroll">
+        <div class="alpha-sidebar">
+          <div class="alpha-char">A</div>
+          <div class="alpha-char">B</div>
+          <div class="alpha-char dim">C</div>
+          <div class="alpha-char dim">D</div>
+          <div class="alpha-char dim">E</div>
+          <div class="alpha-char dim">F</div>
+          <div class="alpha-char dim">G</div>
+          <div class="alpha-char dim">H</div>
+          <div class="alpha-char">J</div>
+          <div class="alpha-char dim">R</div>
+        </div>
+        <div class="contact-section-hdr">A</div>
+        <div class="contact-item" onclick="pickContact('Amanda Lim','82345678')">
+          <div class="contact-item-name">Amanda</div>
+          <div class="contact-item-num">+65 82345678</div>
+        </div>
+        <div class="contact-item" onclick="pickContact('Aaron Ng','97654321')">
+          <div class="contact-item-name">Aaron</div>
+          <div class="contact-item-num">+65 97654321</div>
+        </div>
+        <div class="contact-section-hdr">B</div>
+        <div class="contact-item" onclick="pickContact('Ben Chua','84840692')">
+          <div class="contact-item-name">Ben</div>
+          <div class="contact-item-num">+65 84840692</div>
+        </div>
+        <div class="contact-item" onclick="pickContact('Betty Wong','91234567')">
+          <div class="contact-item-name">Betty</div>
+          <div class="contact-item-num">+65 91234567</div>
+        </div>
+        <div class="contact-section-hdr">J</div>
+        <div class="contact-item" onclick="pickContact('Jordan Tan','87654321')">
+          <div class="contact-item-name">Jordan Tan</div>
+          <div class="contact-item-num">+65 87654321</div>
+        </div>
+        <div class="contact-section-hdr">R</div>
+        <div class="contact-item" onclick="pickContact('RC','84840692')">
+          <div class="contact-item-name">RC</div>
+          <div class="contact-item-num">+65 84840692</div>
+        </div>
+      </div>
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:16px;">
+        <div class="inst-icon">👥</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 6 of 10 — Select Contact</div>
+          <div class="inst-msg">Tap a contact from the list to auto-fill their mobile number as the recipient. Contacts are sorted A–Z.</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="sc-primarymodal" style="background:#f2f2f7;">
+      <div class="sb" style="color:#888;">
+        <span class="time">16:26</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#888;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+      <!-- Dimmed background content (sits in normal flow, faded) -->
+      <div class="blurred-bg">
+        <div class="sheet-header">
+          <div class="sheet-close" style="font-size:22px;color:#888;">←</div>
+          <div class="sheet-title">PayNow Transfer</div>
+          <div class="sheet-close">✕</div>
+        </div>
+        <div class="sender-strip">
+          <div class="sender-red-avatar">✕</div>
+          <div class="sender-details">
+            <div class="sender-acct-name">DBS Savings Plus Account</div>
+            <div class="sender-acct-sub">048-9-182736 &nbsp;&nbsp; SGD 7,583.42</div>
+          </div>
+          <div style="font-size:18px;color:#c7c7cc;">⌄</div>
+        </div>
+        <div style="padding:10px 18px;font-size:20px;color:#aaa;">↕</div>
+        <div class="recip-strip">
+          <div class="recip-initials" style="background:#c8e8ff;color:#1a56c4;" id="pm-initials">A</div>
+          <div class="recip-details">
+            <div class="recip-name-text" id="pm-name">Jordan Tan</div>
+            <div class="recip-mobile-text">Mobile +65 <span id="pm-mobile">87654321</span></div>
+          </div>
+          <div class="pn-tag">PAYNOW</div>
+        </div>
+      </div>
+      <!-- Bottom sheet overlay pinned to bottom -->
+      <div class="overlay-backdrop">
+        <div class="bottom-sheet">
+          <div class="bs-title">Primary source of funds</div>
+          <div class="bs-icon-wrap">
+            <span class="bs-coin">＄</span>
+            <span class="bs-sparkle">✦</span>
+          </div>
+          <div class="bs-body">
+            The selected account will be saved as your primary source of funds for payments and transfers after you use it three times in a row.
+          </div>
+          <div class="bs-ok-btn" onclick="nav('sc-amount')">OK</div>
+          <div style="margin-top:16px;background:rgba(227,24,55,0.08);border-radius:10px;padding:11px 13px;display:flex;gap:9px;align-items:flex-start;">
+            <span style="font-size:15px;flex-shrink:0;">💡</span>
+            <div>
+              <div style="font-size:10px;font-weight:700;color:#E31837;letter-spacing:1px;margin-bottom:3px;">STEP 7 OF 10 — ACCOUNT NOTICE</div>
+              <div style="font-size:12.5px;color:#555;line-height:1.5;">This is a one-time notice. It means your DBS account will be set as the default payment source. Tap <strong>OK</strong> to continue to set the amount.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ██████████████████ AMOUNT ██████████████████ -->
+    <div class="screen" id="sc-amount" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">16:31</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+      <div class="sheet-header">
+        <div class="sheet-close" style="font-size:22px;color:#888;" onclick="nav('sc-primarymodal','back')">←</div>
+        <div class="sheet-title">PayNow Transfer</div>
+        <div class="sheet-close" onclick="nav('sc-home','back')">✕</div>
+      </div>
+
+      <div style="flex:1;overflow-y:auto;" id="amt-scroll">
+        <div class="sender-strip">
+          <div class="sender-red-avatar">✕</div>
+          <div class="sender-details">
+            <div class="sender-acct-name">DBS Savings Plus Account</div>
+            <div class="sender-acct-sub" id="amt-acc-num">048-9-182736</div>
+            <div style="font-size:12px;color:#555;font-weight:600;margin-top:1px;">SGD 7,583.42</div>
+          </div>
+          <div style="font-size:18px;color:#c7c7cc;">⌄</div>
+        </div>
+        <div style="padding:8px 18px;color:#aaa;font-size:18px;">↕</div>
+        <div class="recip-strip">
+          <div class="recip-initials" id="amt-avatar" style="background:#c8e8ff;color:#1a56c4;">RC</div>
+          <div class="recip-details">
+            <div class="recip-name-text" id="amt-name">RC</div>
+            <div class="recip-mobile-text">Mobile +65 <span id="amt-mobile">84840692</span></div>
+          </div>
+          <div class="pn-tag">PAYNOW</div>
+        </div>
+        <div class="amt-dark-block" onclick="openNumpad()" style="cursor:pointer;">
+          <div class="amt-you-send">You send</div>
+          <div class="amt-currency-row">
+            <div class="amt-sgd">SGD</div>
+            <div id="amt-num-display" style="color:white;font-size:46px;font-weight:700;letter-spacing:-1px;line-height:1;min-width:60px;text-align:right;">
+              <span id="amt-digits">0</span><span id="amt-cursor" style="display:inline-block;width:2px;height:40px;background:white;margin-left:3px;vertical-align:middle;animation:blink 1s step-end infinite;opacity:0;"></span>
+            </div>
+          </div>
+          <div class="amt-limit-row">
+            <div class="amt-limit-txt">Daily limit left ℹ &nbsp; SGD 1,000.00</div>
+            <div class="amt-change-link">Change limit</div>
+          </div>
+        </div>
+        <div class="comment-block">
+          <div class="comment-block-lbl">Add comments for recipient (optional)</div>
+          <div class="comment-field">
+            <span>PayNow transfer</span>
+          </div>
+          <div class="comment-count">15/25</div>
+        </div>
+        <div class="manage-pn-tip">
+          <span style="font-size:16px;flex-shrink:0;">ℹ</span>
+          <span>Manage <u style="color:#3b5bdb;cursor:pointer;">PayNow profile</u> to receive funds from your mobile, NRIC/FIN or both</span>
+        </div>
+        <div style="height:80px;"></div>
+      </div>
+
+      <!-- ── Numpad overlay ── -->
+      <div id="numpad-overlay" style="display:none;position:absolute;bottom:0;left:0;right:0;background:white;border-top:1px solid #e5e5ea;z-index:80;">
+        <div style="background:#1a1a2e;padding:14px 20px 12px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="color:rgba(255,255,255,0.55);font-size:14px;">You send</span>
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span style="color:white;font-size:18px;font-weight:700;">SGD</span>
+            <span id="numpad-preview" style="color:white;font-size:34px;font-weight:700;letter-spacing:-1px;min-width:80px;text-align:right;">0</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);background:#f2f2f7;gap:1px;border-top:1px solid #e0e0e0;">
+          <div class="np-key" onclick="npPress('1')">1</div>
+          <div class="np-key" onclick="npPress('2')">2</div>
+          <div class="np-key" onclick="npPress('3')">3</div>
+          <div class="np-key" onclick="npPress('4')">4</div>
+          <div class="np-key" onclick="npPress('5')">5</div>
+          <div class="np-key" onclick="npPress('6')">6</div>
+          <div class="np-key" onclick="npPress('7')">7</div>
+          <div class="np-key" onclick="npPress('8')">8</div>
+          <div class="np-key" onclick="npPress('9')">9</div>
+          <div class="np-key" onclick="npPress('.')">.</div>
+          <div class="np-key" onclick="npPress('0')">0</div>
+          <div class="np-key np-del" onclick="npPress('del')">⌫</div>
+        </div>
+        <div onclick="closeNumpad()" style="background:#E31837;color:white;text-align:center;padding:18px;font-size:17px;font-weight:700;cursor:pointer;">Done</div>
+      </div>
+
+      <div class="bottom-action" id="amt-next-btn" onclick="amtNext()">Next</div>
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:74px;" id="amt-inst">
+        <div class="inst-icon">💰</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 8 of 10 — Enter Amount</div>
+          <div class="inst-msg">Tap the dark area showing <strong style="color:white;">SGD</strong> to open the keypad and type the amount to send. Then tap <strong style="color:white;">Next</strong>.</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="sc-review" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">16:32</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+      <div class="sheet-header">
+        <div class="sheet-close" style="font-size:22px;color:#888;" onclick="nav('sc-amount','back')">←</div>
+        <div class="sheet-title">PayNow Transfer</div>
+        <div class="sheet-close" onclick="nav('sc-home','back')">✕</div>
+      </div>
+
+      <div class="review-scroll">
+        <div class="review-title-txt">Let's review!</div>
+        <div class="review-send-block">
+          <div class="rsb-label">You send</div>
+          <div class="rsb-amount-row">
+            <span class="rsb-cur">SGD</span>
+            <span class="rsb-num">33.00</span>
+          </div>
+        </div>
+        <div class="details-toggle">
+          <span>Transfer details</span>
+          <span style="font-size:16px;">∧</span>
+        </div>
+        <div class="details-body">
+          <div class="detail-row">
+            <div class="dr-label">From</div>
+            <div class="dr-value">DBS Savings Plus Account</div>
+            <div class="dr-sub" id="rev-from">048-9-182736</div>
+          </div>
+          <div class="detail-row">
+            <div class="dr-label">To</div>
+            <div class="dr-value" id="rev-to-name">RC</div>
+            <div class="dr-sub-grey">Mobile +65 <span id="rev-to-mob">84840692</span></div>
+          </div>
+          <div class="detail-row">
+            <div class="dr-label">Add comments for recipient</div>
+            <div class="dr-value">PayNow transfer</div>
+          </div>
+        </div>
+        <div class="terms-txt">By transferring, you agree to these <u>terms</u>.</div>
+        <div style="height:20px;"></div>
+      </div>
+
+      <div class="transfer-btn" onclick="paynowTransfer()">🔒 Transfer now</div>
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:74px;">
+        <div class="inst-icon">🔍</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 9 of 10 — Review Transfer</div>
+          <div class="inst-msg">Check the recipient and amount carefully. When you're ready, tap <strong style="color:white;">🔒 Transfer now</strong> to proceed to verification.</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="sc-otp" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">16:20</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+      <div class="sheet-header" style="border-bottom:1px solid #e5e5ea;">
+        <div class="sheet-close" onclick="nav('sc-review','back')">✕</div>
+        <div class="sheet-title">Secure PIN</div>
+        <div class="sheet-close" style="opacity:0;">✕</div>
+      </div>
+      <div class="otp-tab-row">
+        <div class="otp-tab active">SMS</div>
+        <div class="otp-tab">TOKEN</div>
+      </div>
+
+      <div class="otp-card">
+        <div class="otp-msg-txt">
+          An SMS containing the 6-digit SMS Secure PIN has been sent to your mobile. Please key in below
+        </div>
+        <div class="resend-otp">
+          <div class="resend-pill">RESEND OTP</div>
+        </div>
+      </div>
+
+      <div class="otp-dots-container">
+        <div class="otp-dot" id="d0"></div>
+        <div class="otp-dot" id="d1"></div>
+        <div class="otp-dot" id="d2"></div>
+        <div class="otp-dot" id="d3"></div>
+        <div class="otp-dot" id="d4"></div>
+        <div class="otp-dot" id="d5"></div>
+      </div>
+
+      <div class="otp-sim-btn" onclick="runOTP()">Tap to enter OTP</div>
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:16px;">
+        <div class="inst-icon">📲</div>
+        <div class="inst-text">
+          <div class="inst-step">Step 10 of 10 — OTP Verification</div>
+          <div class="inst-msg">In real life, you would receive a 6-digit SMS OTP and key it in here. For this demo, tap <strong style="color:white;">Tap to enter OTP</strong> to simulate the process.</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="sc-success" style="background:white;">
+      <div class="sb" style="color:#000;">
+        <span class="time">16:32</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+      <div class="success-topbar">
+        <span class="suc-icon">👁</span>
+        <div style="display:flex;gap:18px;">
+          <span class="suc-icon">⬆</span>
+          <span class="suc-icon">✕</span>
+        </div>
+      </div>
+
+      <div class="success-scroll">
+        <div class="success-hero">
+          <div class="suc-green-ring">
+            ✓
+            <div class="suc-spark suc-spark-1"></div>
+            <div class="suc-spark suc-spark-2"></div>
+            <div class="suc-spark suc-spark-3"></div>
+            <div class="suc-spark suc-spark-4"></div>
+            <div class="suc-spark suc-spark-5"></div>
+            <span class="small-num-spark snk-1">i</span>
+            <span class="small-num-spark snk-6">6</span>
+            <span class="small-num-spark snk-7">7</span>
+          </div>
+          <div class="suc-title">Successful</div>
+          <div class="suc-date">on 11 Mar 2026, 16:32</div>
+        </div>
+
+        <div class="suc-send-card">
+          <div class="ssc-label">You send</div>
+          <div class="ssc-row">
+            <span class="ssc-cur">SGD</span>
+            <span class="ssc-num">33.00</span>
+          </div>
+        </div>
+
+        <div class="details-toggle" style="margin:0 16px 2px;">
+          <span>Transfer details</span>
+          <span style="font-size:16px;">∧</span>
+        </div>
+        <div class="details-body" style="margin:0 16px;">
+          <div class="detail-row">
+            <div class="dr-label">From</div>
+            <div class="dr-value">DBS Savings Plus Account</div>
+            <div class="dr-sub">048-9-182736</div>
+          </div>
+          <div class="detail-row">
+            <div class="dr-label">To</div>
+            <div class="dr-value" id="suc-to-name">RC</div>
+            <div class="dr-sub-grey">Mobile +65 <span id="suc-to-mob">84840692</span></div>
+          </div>
+          <div class="detail-row">
+            <div class="dr-label">Add comments for recipient</div>
+          </div>
+        </div>
+
+        <div class="finished-line">
+          Finished? <span class="log-out-link" onclick="nav('sc-prelogin','back')">Log out</span>
+        </div>
+        <div class="suc-actions">
+          <div class="sa-outline" onclick="nav('sc-mobile')">Send again</div>
+          <div class="sa-red" onclick="nav('sc-home','back')">Done</div>
+        </div>
+        <!-- Instruction banner -->
+        <div class="inst-banner" style="position:relative;bottom:auto;margin:0 0 16px;pointer-events:auto;">
+          <div class="inst-icon">🎉</div>
+          <div class="inst-text">
+            <div class="inst-step">Transfer Complete!</div>
+            <div class="inst-msg">Your PayNow transfer was successful. Tap <strong style="color:white;">Done</strong> to return home, <strong style="color:white;">Send again</strong> to make another transfer, or <strong style="color:white;">Log out</strong> to end the session.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ██████████████████ TXN HISTORY 2FA ██████████████████ -->
+    <div class="screen" id="sc-txn2fa" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">16:20</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">100</span></div>
+      </div>
+
+      <!-- Header -->
+      <div class="sheet-header" style="border-bottom:1px solid #e5e5ea;">
+        <div class="sheet-close" onclick="nav('sc-home','back')">✕</div>
+        <div class="sheet-title">Secure PIN</div>
+        <div class="sheet-close" style="opacity:0;">✕</div>
+      </div>
+
+      <!-- SMS / TOKEN tabs -->
+      <div class="otp-tab-row">
+        <div class="otp-tab active">SMS</div>
+        <div class="otp-tab">TOKEN</div>
+      </div>
+
+      <!-- Message + resend -->
+      <div class="otp-card">
+        <div class="otp-msg-txt">
+          An SMS containing the 6-digit SMS Secure PIN has been sent to your mobile. Please key in below
+        </div>
+        <div class="resend-otp">
+          <div class="resend-pill">RESEND OTP</div>
+        </div>
+      </div>
+
+      <!-- 6 dots -->
+      <div class="otp-dots-container">
+        <div class="otp-dot" id="t2fa-d0"></div>
+        <div class="otp-dot" id="t2fa-d1"></div>
+        <div class="otp-dot" id="t2fa-d2"></div>
+        <div class="otp-dot" id="t2fa-d3"></div>
+        <div class="otp-dot" id="t2fa-d4"></div>
+        <div class="otp-dot" id="t2fa-d5"></div>
+      </div>
+
+      <div class="otp-sim-btn" onclick="run2FA()">Tap to enter OTP</div>
+    </div>
+
+    <!-- ██████████████████ TXN HISTORY SELECTION ██████████████████ -->
+    <div class="screen" id="sc-txnsel" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">20:23</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">35</span></div>
+      </div>
+      <div class="std-nav-bar">
+        <div class="nav-back-btn" style="font-size:22px;color:#555;cursor:pointer;" onclick="nav('sc-home','back')">←</div>
+        <div class="std-nav-title">Transaction History</div>
+      </div>
+
+      <!-- Account selector with dropdown -->
+      <div style="background:white;border-bottom:1px solid #e5e5ea;">
+        <!-- Header row - tap to toggle -->
+        <div onclick="toggleAcctDropdown()" style="display:flex;align-items:center;gap:14px;padding:16px 18px;cursor:pointer;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <span style="flex:1;font-size:16px;color:#1a1a1a;font-weight:500;">Deposit Account</span>
+          <svg id="acct-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2" style="transition:transform 0.2s;"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <!-- Dropdown content — tap the account row to select it -->
+        <div id="acct-dropdown" style="display:none;border-top:1px solid #f0f0f0;">
+          <div onclick="selectAcct()" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px 16px 20px;cursor:pointer;">
+            <div>
+              <div style="font-size:15px;font-weight:600;color:#1a1a1a;margin-bottom:4px;">DBS Savings Plus Account</div>
+              <div style="font-size:13.5px;color:#3b5bdb;">048-9-182736</div>
+            </div>
+            <svg id="acct-tick" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2dac5c" stroke-width="2.5" stroke-linecap="round" style="display:none;flex-shrink:0;"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Time range -->
+      <div style="padding:14px 18px 8px;background:#f2f2f7;">
+        <div style="font-size:11.5px;font-weight:700;color:#888;letter-spacing:0.5px;">TIME RANGE</div>
+      </div>
+
+      <div style="background:white;">
+        <div id="txn-range-today" onclick="txnSelectRange('today')" style="display:flex;align-items:center;justify-content:space-between;padding:18px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer;">
+          <span style="font-size:16px;color:#1a1a1a;">Today</span>
+          <svg id="txn-chk-today" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dac5c" stroke-width="2.5" stroke-linecap="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div id="txn-range-1m" onclick="txnSelectRange('1m')" style="display:flex;align-items:center;justify-content:space-between;padding:18px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer;">
+          <span style="font-size:16px;color:#1a1a1a;">1 Month</span>
+          <svg id="txn-chk-1m" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dac5c" stroke-width="2.5" stroke-linecap="round" style="display:none;"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div id="txn-range-3m" onclick="txnSelectRange('3m')" style="display:flex;align-items:center;justify-content:space-between;padding:18px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer;">
+          <span style="font-size:16px;color:#1a1a1a;">3 Months</span>
+          <svg id="txn-chk-3m" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dac5c" stroke-width="2.5" stroke-linecap="round" style="display:none;"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div id="txn-range-range" onclick="txnSelectRange('range')" style="display:flex;align-items:center;justify-content:space-between;padding:18px 18px;cursor:pointer;">
+          <span style="font-size:16px;color:#1a1a1a;">Range</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <svg id="txn-chk-range" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2dac5c" stroke-width="2.5" stroke-linecap="round" style="display:none;"><polyline points="20 6 9 17 4 12"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHOW button -->
+      <div id="txn-show-btn" style="position:absolute;bottom:0;left:0;right:0;background:#f0a8b0;padding:20px;text-align:center;color:white;font-size:16px;font-weight:700;letter-spacing:1px;cursor:default;" onclick="txnShow()">SHOW</div>
+    </div>
+
+    <!-- ██████████████████ TXN HISTORY LIST ██████████████████ -->
+    <div class="screen" id="sc-txnlist" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">20:23</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">35</span></div>
+      </div>
+      <div class="std-nav-bar">
+        <div class="nav-back-btn" style="font-size:22px;color:#555;cursor:pointer;" onclick="nav('sc-txnsel','back')">←</div>
+        <div class="std-nav-title">Transaction History</div>
+      </div>
+
+      <div style="flex:1;overflow-y:auto;">
+        <!-- Search bar -->
+        <div style="background:white;padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #e5e5ea;">
+          <span style="font-size:18px;color:#888;cursor:pointer;">✕</span>
+          <div style="flex:1;background:#f2f2f7;border-radius:10px;padding:9px 14px;display:flex;align-items:center;gap:8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span style="font-size:15px;color:#aaa;">Search</span>
+          </div>
+        </div>
+
+        <!-- Account header -->
+        <div style="background:white;padding:16px 18px 14px;text-align:center;border-bottom:1px solid #f0f0f0;">
+          <div style="font-size:17px;font-weight:700;color:#1a1a1a;margin-bottom:4px;">DBS Savings Plus Account</div>
+          <div style="font-size:14px;color:#3b5bdb;margin-bottom:4px;">048-9-182736 - SGD</div>
+          <div style="font-size:13px;color:#888;">15 Apr 2026 - 14 May 2026</div>
+        </div>
+
+        <!-- As at timestamp -->
+        <div style="background:#f2f2f7;padding:10px 18px;">
+          <div style="font-size:13px;color:#888;">As at 14 May 2026, 08:23 PM</div>
+        </div>
+
+        <!-- SAT 09 MAY 2026 -->
+        <div style="background:#f2f2f7;padding:8px 18px 4px;">
+          <div style="font-size:12px;font-weight:700;color:#888;letter-spacing:0.3px;">SAT, 09 MAY 2026</div>
+        </div>
+        <div style="background:white;">
+          <div style="padding:14px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">GIGA 68255000 SGP 06MAY</div>
+              <div style="font-size:13px;color:#555;margin-bottom:3px;">4628-4500-0907-8743 000002394207736</div>
+              <div style="font-size:12.5px;color:#888;">Debit Card Transaction</div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a;margin-top:5px;text-align:right;">SGD <span style="color:#c0392b;">-18.33</span></div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2" style="margin-top:4px;flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div style="padding:14px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">GIGA 68255000 SGP 06MAY</div>
+              <div style="font-size:13px;color:#555;margin-bottom:3px;">4628-4500-0907-8743 000002394207750</div>
+              <div style="font-size:12.5px;color:#888;">Debit Card Transaction</div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a;margin-top:5px;text-align:right;">SGD <span style="color:#c0392b;">-18.33</span></div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2" style="margin-top:4px;flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div style="padding:14px 18px;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">KOPITIAM FP APP PAYMEN SI SGP 05MAY</div>
+              <div style="font-size:13px;color:#555;margin-bottom:3px;">4628-4500-0907-8743 000002391520936</div>
+              <div style="font-size:12.5px;color:#888;">Debit Card Transaction</div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a;margin-top:5px;text-align:right;">SGD <span style="color:#c0392b;">-7.11</span></div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2" style="margin-top:4px;flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <!-- FRI 08 MAY 2026 -->
+        <div style="background:#f2f2f7;padding:8px 18px 4px;">
+          <div style="font-size:12px;font-weight:700;color:#888;letter-spacing:0.3px;">FRI, 08 MAY 2026</div>
+        </div>
+        <div style="background:white;">
+          <div style="padding:14px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">Munchi Lot Pte Ltd SI SGP 06MAY</div>
+              <div style="font-size:13px;color:#555;margin-bottom:3px;">4628-4500-0907-8743 000002390650378</div>
+              <div style="font-size:12.5px;color:#888;">Debit Card Transaction</div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a;margin-top:5px;text-align:right;">SGD <span style="color:#c0392b;">-2.70</span></div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2" style="margin-top:4px;flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div style="padding:14px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">TRANSIT 30000341192264 SI SGP 06MAY</div>
+              <div style="font-size:13px;color:#555;margin-bottom:3px;">4628-4500-0907-8743 000002392024078</div>
+              <div style="font-size:12.5px;color:#888;">Debit Card Transaction</div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a;margin-top:5px;text-align:right;">SGD <span style="color:#c0392b;">-20.00</span></div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2" style="margin-top:4px;flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div style="padding:14px 18px;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">Singapore Life Ltd</div>
+              <div style="font-size:13px;color:#555;margin-bottom:3px;">AVI16084798/068610826790 068610826790</div>
+              <div style="font-size:12.5px;color:#888;">Payments or Collections via GIRO</div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a;margin-top:5px;text-align:right;">SGD <span style="color:#c0392b;">-19.16</span></div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2" style="margin-top:4px;flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <!-- THU 07 MAY 2026 -->
+        <div style="background:#f2f2f7;padding:8px 18px 4px;">
+          <div style="font-size:12px;font-weight:700;color:#888;letter-spacing:0.3px;">THU, 07 MAY 2026</div>
+        </div>
+        <div style="background:white;">
+          <div style="padding:14px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">KOUFU PTE LTD SGP 06MAY</div>
+              <div style="font-size:13px;color:#555;margin-bottom:3px;">4628-4500-0907-8743 000002389417220</div>
+              <div style="font-size:12.5px;color:#888;">Debit Card Transaction</div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a;margin-top:5px;text-align:right;">SGD <span style="color:#c0392b;">-4.50</span></div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2" style="margin-top:4px;flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+          <div style="padding:14px 18px;cursor:pointer;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+            <div style="flex:1;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">PAYNOW TRANSFER</div>
+              <div style="font-size:13px;color:#555;margin-bottom:3px;">TO: RC +65 84840692</div>
+              <div style="font-size:12.5px;color:#888;">PayNow Transfer</div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a;margin-top:5px;text-align:right;">SGD <span style="color:#c0392b;">-33.00</span></div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2" style="margin-top:4px;flex-shrink:0;"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+
+        <div style="height:30px;"></div>
+      </div>
+    </div>
+
+    <!-- ██████████████████ LOCAL TRANSFER - MAIN ██████████████████ -->
+    <div class="screen" id="sc-local" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">20:21</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">36</span></div>
+      </div>
+      <div class="sheet-header">
+        <div class="sheet-close" style="opacity:0;">✕</div>
+        <div class="sheet-title">Local Transfer</div>
+        <div class="sheet-close" onclick="nav('sc-pt','back')">✕</div>
+      </div>
+
+      <!-- From account -->
+      <div style="background:white;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #f0f0f0;">
+          <div style="width:40px;height:40px;background:#E31837;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:14px;font-weight:700;color:#1a1a1a;">DBS Savings Plus Account</div>
+            <div style="font-size:12px;color:#888;margin-top:2px;">048-9-182736 &nbsp;&nbsp; SGD 7,583.42</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <!-- Arrow divider -->
+        <div style="padding:8px 18px;color:#c7c7cc;font-size:16px;">≫</div>
+        <!-- Select recipient row -->
+        <div onclick="nav('sc-local-recip')" style="display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;border-top:1px solid #f0f0f0;">
+          <div style="width:40px;height:40px;background:#e8e8ed;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          </div>
+          <div style="flex:1;font-size:15px;color:#aaa;">Select a recipient</div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+
+      <!-- Amount dark block -->
+      <div style="background:#1a1a2e;padding:18px 20px 14px;flex-shrink:0;">
+        <div style="font-size:13px;color:rgba(255,255,255,0.55);margin-bottom:4px;">You send</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <div style="font-size:22px;font-weight:700;color:white;">SGD</div>
+          <div style="font-size:46px;font-weight:700;color:white;letter-spacing:-1px;">0.00</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;">
+          <div style="font-size:12px;color:rgba(255,255,255,0.45);">Daily limit left ℹ &nbsp; SGD 3,000.00</div>
+          <div style="font-size:12px;color:#E31837;cursor:pointer;">Change limit ›</div>
+        </div>
+      </div>
+
+      <div style="position:absolute;bottom:0;left:0;right:0;background:#f0a8b0;padding:20px;text-align:center;color:white;font-size:17px;font-weight:700;cursor:default;">Next</div>
+    </div>
+
+    <!-- ██████████████████ LOCAL TRANSFER - RECIPIENT ██████████████████ -->
+    <div class="screen" id="sc-local-recip" style="background:white;">
+      <div class="sb" style="color:#000;">
+        <span class="time">20:21</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">36</span></div>
+      </div>
+      <!-- Dimmed header -->
+      <div style="background:#888;padding:10px 18px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+        <div style="font-size:17px;font-weight:700;color:rgba(255,255,255,0.6);">Local Transfer</div>
+        <div onclick="nav('sc-local','back')" style="font-size:20px;color:rgba(255,255,255,0.6);cursor:pointer;">✕</div>
+      </div>
+
+      <!-- Bottom sheet -->
+      <div style="flex:1;overflow-y:auto;background:white;border-radius:16px 16px 0 0;padding:14px 0;">
+        <div style="width:36px;height:4px;background:#e0e0e0;border-radius:2px;margin:0 auto 16px;"></div>
+
+        <div style="font-size:20px;font-weight:700;color:#1a1a1a;padding:0 18px 14px;">Select a recipient</div>
+
+        <!-- Search -->
+        <div style="margin:0 18px 16px;border:1px solid #e0e0e0;border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:10px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#aaa" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span style="font-size:15px;color:#aaa;">Search your recipient list</span>
+        </div>
+
+        <!-- Send to someone new -->
+        <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid #f0f0f0;cursor:pointer;">
+          <div style="width:44px;height:44px;background:#e8e8ed;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div style="font-size:16px;font-weight:600;color:#1a1a1a;">Send to someone new</div>
+        </div>
+
+        <!-- Your accounts -->
+        <div style="padding:12px 18px 6px;font-size:13px;color:#aaa;font-weight:600;">Your accounts</div>
+        <div style="padding:6px 18px 12px;font-size:13px;color:#aaa;font-weight:600;">Your local recipients</div>
+
+        <!-- Recipient: Kenji Ong -->
+        <div onclick="localPickRecip('Kenji Ong','POSB Passbook Savings Account','052-38741-6')" style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid #f0f0f0;cursor:pointer;">
+          <div style="width:44px;height:44px;background:#1a56c4;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          </div>
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">Kenji Ong</div>
+            <div style="font-size:13px;color:#888;">POSB Passbook Savings Account, 052-38741-6</div>
+          </div>
+        </div>
+
+        <!-- Recipient: Marcus -->
+        <div onclick="localPickRecip('Priya Nair','POSB Passbook Savings Account','076-92034-5')" style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid #f0f0f0;cursor:pointer;">
+          <div style="width:44px;height:44px;background:#1a56c4;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          </div>
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">Priya Nair</div>
+            <div style="font-size:13px;color:#888;">POSB Passbook Savings Account, 076-92034-5</div>
+          </div>
+        </div>
+
+        <!-- Recipient: Wei Jie Tan -->
+        <div onclick="localPickRecip('Wei Jie Tan','DBS/POSB LTD','DBS Current Account 093-47215-8')" style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-top:1px solid #f0f0f0;cursor:pointer;">
+          <div style="width:44px;height:44px;background:#1a56c4;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          </div>
+          <div>
+            <div style="font-size:15px;font-weight:700;color:#1a1a1a;margin-bottom:2px;">Wei Jie Tan</div>
+            <div style="font-size:13px;color:#888;">DBS/POSB LTD, DBS Current Account 093-47215-8</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ██████████████████ LOCAL TRANSFER - AMOUNT ██████████████████ -->
+    <div class="screen" id="sc-local-amt" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">23:14</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">21</span></div>
+      </div>
+      <div class="sheet-header">
+        <div class="sheet-close" style="font-size:22px;color:#888;" onclick="nav('sc-local','back')">←</div>
+        <div class="sheet-title">Local Transfer</div>
+        <div class="sheet-close" onclick="nav('sc-pt','back')">✕</div>
+      </div>
+
+      <!-- From -->
+      <div style="background:white;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #f0f0f0;">
+          <div style="width:40px;height:40px;background:#E31837;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:14px;font-weight:700;color:#1a1a1a;">DBS Savings Plus Account</div>
+            <div style="font-size:12px;color:#888;margin-top:2px;">048-9-182736 &nbsp; SGD 7,583.42</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div style="padding:6px 18px;color:#c7c7cc;font-size:14px;">≫</div>
+        <!-- To recipient -->
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-top:1px solid #f0f0f0;">
+          <div style="width:40px;height:40px;background:#1a56c4;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          </div>
+          <div style="flex:1;">
+            <div style="font-size:14px;font-weight:700;color:#1a1a1a;" id="local-amt-name">Wei Jie Tan</div>
+            <div style="font-size:12px;color:#888;margin-top:2px;" id="local-amt-bank">DBS/POSB LTD, DBS Current Account 093-47215-8</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+      </div>
+
+      <!-- Amount dark block (tappable) -->
+      <div onclick="openLocalNumpad()" style="background:#1a1a2e;padding:18px 20px 14px;flex-shrink:0;cursor:pointer;">
+        <div style="font-size:13px;color:rgba(255,255,255,0.55);margin-bottom:4px;">You send</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;">
+          <div style="font-size:22px;font-weight:700;color:white;">SGD</div>
+          <div style="font-size:46px;font-weight:700;color:white;letter-spacing:-1px;"><span id="local-amt-display">0</span><span id="local-amt-cursor" style="display:inline-block;width:2px;height:38px;background:white;margin-left:3px;vertical-align:middle;animation:blink 1s step-end infinite;opacity:0;"></span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;">
+          <div style="font-size:12px;color:rgba(255,255,255,0.45);">Daily limit left ℹ &nbsp; SGD 3,000.00</div>
+          <div style="font-size:12px;color:#E31837;cursor:pointer;">Change limit ›</div>
+        </div>
+      </div>
+
+      <!-- Comments + timing -->
+      <div style="flex:1;overflow-y:auto;">
+        <div style="background:white;margin-top:10px;padding:16px 18px;">
+          <div style="font-size:14px;color:#444;margin-bottom:10px;">Add comments for recipient (optional)</div>
+          <div style="border:1px solid #e0e0e0;border-radius:10px;padding:14px 16px;min-height:60px;">
+            <input id="local-comment" type="text" style="border:none;outline:none;width:100%;font-size:15px;color:#1a1a1a;background:transparent;font-family:inherit;" placeholder="">
+          </div>
+        </div>
+        <div style="background:white;margin-top:10px;padding:16px 18px;">
+          <div style="font-size:14px;color:#888;margin-bottom:12px;display:flex;align-items:center;gap:6px;">Make this transfer ℹ</div>
+          <div style="display:flex;gap:24px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:16px;color:#1a1a1a;">
+              <div style="width:20px;height:20px;border-radius:50%;border:2px solid #2dac5c;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <div style="width:10px;height:10px;border-radius:50%;background:#2dac5c;"></div>
+              </div>
+              Now
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:16px;color:#1a1a1a;">
+              <div style="width:20px;height:20px;border-radius:50%;border:2px solid #c7c7cc;flex-shrink:0;"></div>
+              Later or recurring
+            </label>
+          </div>
+        </div>
+        <div style="height:80px;"></div>
+      </div>
+
+      <!-- Numpad overlay -->
+      <div id="local-numpad" style="display:none;position:absolute;bottom:0;left:0;right:0;background:white;border-top:1px solid #e5e5ea;z-index:80;">
+        <div style="background:#1a1a2e;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="color:rgba(255,255,255,0.55);font-size:14px;">You send</span>
+          <div style="display:flex;align-items:baseline;gap:8px;">
+            <span style="color:white;font-size:18px;font-weight:700;">SGD</span>
+            <span id="local-numpad-preview" style="color:white;font-size:32px;font-weight:700;min-width:80px;text-align:right;">0</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);background:#f2f2f7;gap:1px;border-top:1px solid #e0e0e0;">
+          <div class="np-key" onclick="localNpPress('1')">1</div><div class="np-key" onclick="localNpPress('2')">2</div><div class="np-key" onclick="localNpPress('3')">3</div>
+          <div class="np-key" onclick="localNpPress('4')">4</div><div class="np-key" onclick="localNpPress('5')">5</div><div class="np-key" onclick="localNpPress('6')">6</div>
+          <div class="np-key" onclick="localNpPress('7')">7</div><div class="np-key" onclick="localNpPress('8')">8</div><div class="np-key" onclick="localNpPress('9')">9</div>
+          <div class="np-key" onclick="localNpPress('.')">.</div><div class="np-key" onclick="localNpPress('0')">0</div><div class="np-key np-del" onclick="localNpPress('del')">⌫</div>
+        </div>
+        <div onclick="closeLocalNumpad()" style="background:#E31837;color:white;text-align:center;padding:18px;font-size:17px;font-weight:700;cursor:pointer;">Done</div>
+      </div>
+
+      <div id="local-next-btn" class="bottom-action" onclick="localGoToReview()">Next</div>
+    </div>
+
+    <!-- ██████████████████ LOCAL TRANSFER - REVIEW ██████████████████ -->
+    <div class="screen" id="sc-local-review" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">23:15</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">22</span></div>
+      </div>
+      <div class="sheet-header">
+        <div class="sheet-close" style="font-size:22px;color:#888;" onclick="nav('sc-local-amt','back')">←</div>
+        <div class="sheet-title">Local Transfer</div>
+        <div class="sheet-close" onclick="nav('sc-pt','back')">✕</div>
+      </div>
+
+      <div style="flex:1;overflow-y:auto;">
+        <div style="padding:20px 18px 14px;font-size:22px;font-weight:800;color:#1a1a1a;">Let's review!</div>
+
+        <!-- Send card -->
+        <div style="background:#1a1a2e;margin:0 16px 14px;border-radius:14px;padding:20px;">
+          <div style="font-size:13px;color:rgba(255,255,255,0.55);margin-bottom:4px;">You send</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <span style="font-size:20px;font-weight:700;color:white;">SGD</span>
+            <span style="font-size:42px;font-weight:700;color:white;letter-spacing:-1px;" id="local-review-amt">5.00</span>
+          </div>
+        </div>
+
+        <!-- Transfer details -->
+        <div style="background:#f8f8f8;margin:0 16px 2px;border-radius:10px 10px 0 0;padding:15px 16px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;border:1px solid #e8e8e8;border-bottom:none;">
+          <span>Transfer details</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+        </div>
+        <div style="background:white;margin:0 16px;border-radius:0 0 10px 10px;border:1px solid #e8e8e8;border-top:none;">
+          <div style="padding:14px 16px;border-bottom:1px solid #f5f5f5;">
+            <div style="font-size:12px;color:#999;margin-bottom:4px;">From</div>
+            <div style="font-size:15px;font-weight:600;color:#1a1a1a;">DBS Savings Plus Account</div>
+            <div style="font-size:13px;color:#3b5bdb;margin-top:2px;">048-9-182736</div>
+          </div>
+          <div style="padding:14px 16px;border-bottom:1px solid #f5f5f5;">
+            <div style="font-size:12px;color:#999;margin-bottom:4px;">To</div>
+            <div style="font-size:15px;font-weight:600;color:#1a1a1a;" id="local-review-name">Wei Jie Tan</div>
+            <div style="font-size:13px;color:#888;margin-top:2px;" id="local-review-bank">DBS/POSB LTD, DBS Current Account 093-47215-8</div>
+          </div>
+          <div style="padding:14px 16px;border-bottom:1px solid #f5f5f5;">
+            <div style="font-size:12px;color:#999;margin-bottom:4px;">Add comments for recipient (optional)</div>
+            <div style="font-size:15px;font-weight:600;color:#1a1a1a;" id="local-review-comment"></div>
+          </div>
+          <div style="padding:14px 16px;">
+            <div style="font-size:12px;color:#999;margin-bottom:4px;">Make this transfer</div>
+            <div style="font-size:15px;font-weight:600;color:#1a1a1a;">Now</div>
+          </div>
+        </div>
+        <div style="height:80px;"></div>
+      </div>
+
+      <div class="transfer-btn" onclick="localTransferNow()">🔒 Transfer now</div>
+    </div>
+
+    <!-- ██████████████████ LOCAL TRANSFER - SUCCESS ██████████████████ -->
+    <div class="screen" id="sc-local-success" style="background:white;">
+      <div class="sb" style="color:#000;">
+        <span class="time">23:15</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">22</span></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 20px;border-bottom:1px solid #f0f0f0;flex-shrink:0;">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <div style="display:flex;gap:18px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.8"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span style="font-size:22px;color:#555;cursor:pointer;" onclick="nav('sc-home','back')">✕</span>
+        </div>
+      </div>
+
+      <div style="flex:1;overflow-y:auto;">
+        <div style="display:flex;flex-direction:column;align-items:center;padding:28px 20px 16px;">
+          <div style="width:72px;height:72px;background:#2dac5c;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:34px;color:white;box-shadow:0 0 0 14px rgba(45,172,92,0.12);margin-bottom:16px;">✓</div>
+          <div style="font-size:26px;font-weight:800;color:#1a1a1a;margin-bottom:5px;">Successful</div>
+          <div style="font-size:13.5px;color:#888;">on 14 May 2026, 23:15</div>
+        </div>
+
+        <!-- Send card -->
+        <div style="background:#1a1a2e;margin:10px 16px 14px;border-radius:14px;padding:20px;color:white;">
+          <div style="font-size:13px;color:rgba(255,255,255,0.55);margin-bottom:4px;">You send</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <span style="font-size:20px;font-weight:700;">SGD</span>
+            <span style="font-size:42px;font-weight:700;letter-spacing:-1px;" id="local-suc-amt">5.00</span>
+          </div>
+        </div>
+
+        <!-- Transfer details -->
+        <div style="background:#f8f8f8;margin:0 16px 2px;border-radius:10px 10px 0 0;padding:15px 16px;display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;border:1px solid #e8e8e8;border-bottom:none;">
+          <span>Transfer details</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+        </div>
+        <div style="background:white;margin:0 16px;border-radius:0 0 10px 10px;border:1px solid #e8e8e8;border-top:none;">
+          <div style="padding:14px 16px;border-bottom:1px solid #f5f5f5;">
+            <div style="font-size:12px;color:#999;margin-bottom:4px;">From</div>
+            <div style="font-size:15px;font-weight:600;color:#1a1a1a;">DBS Savings Plus Account</div>
+            <div style="font-size:13px;color:#3b5bdb;margin-top:2px;">048-9-182736</div>
+          </div>
+          <div style="padding:14px 16px;border-bottom:1px solid #f5f5f5;">
+            <div style="font-size:12px;color:#999;margin-bottom:4px;">To</div>
+            <div style="font-size:15px;font-weight:600;color:#1a1a1a;" id="local-suc-name">Wei Jie Tan</div>
+            <div style="font-size:13px;color:#888;margin-top:2px;" id="local-suc-bank">DBS/POSB LTD, DBS Current Account 093-47215-8</div>
+          </div>
+          <div style="padding:14px 16px;">
+            <div style="font-size:12px;color:#999;margin-bottom:4px;">Add comments for recipient</div>
+            <div style="font-size:15px;font-weight:600;color:#1a1a1a;" id="local-suc-comment"></div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:center;align-items:center;gap:6px;padding:14px 18px;font-size:14px;color:#888;border-top:1px solid #f0f0f0;border-bottom:1px solid #f0f0f0;margin-top:8px;">
+          Finished? <span style="color:#E31837;font-weight:700;cursor:pointer;" onclick="nav('sc-prelogin','back')">Log out</span>
+        </div>
+        <div style="display:flex;gap:12px;padding:16px 18px 30px;">
+          <div onclick="nav('sc-local')" style="flex:1;border:1.5px solid #e0e0e0;border-radius:12px;padding:16px;text-align:center;font-size:15px;font-weight:600;color:#1a1a1a;cursor:pointer;">Send again</div>
+          <div onclick="nav('sc-home','back')" style="flex:1;background:#E31837;border-radius:12px;padding:16px;text-align:center;font-size:15px;font-weight:700;color:white;cursor:pointer;">Done</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ██████████████████ SCAN & PAY ██████████████████ -->
+    <div class="screen" id="sc-scanpay" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">15:23</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">54</span></div>
+      </div>
+
+      <!-- Nav bar -->
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 18px 8px;background:white;flex-shrink:0;">
+        <div style="font-size:20px;color:#888;cursor:pointer;width:28px;" onclick="nav('sc-pt','back')">✕</div>
+        <div style="font-size:17px;font-weight:700;color:#1a1a1a;">Scan &amp; Pay</div>
+        <div style="width:28px;height:28px;border:1.5px solid #888;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;color:#888;cursor:pointer;">ⓘ</div>
+      </div>
+
+      <!-- Tabs -->
+      <div style="display:flex;background:white;flex-shrink:0;border-bottom:1px solid #e5e5ea;">
+        <div id="snp-tab-scan" onclick="snpTab('scan')" style="flex:1;text-align:center;padding:13px 6px;font-size:13px;font-weight:700;color:#1a1a1a;border-bottom:2.5px solid #E31837;cursor:pointer;">SCAN</div>
+        <div id="snp-tab-yourqr" onclick="snpTab('yourqr')" style="flex:1;text-align:center;padding:13px 6px;font-size:13px;font-weight:700;color:#aaa;border-bottom:2.5px solid transparent;cursor:pointer;">YOUR QR</div>
+        <div id="snp-tab-createqr" onclick="snpTab('createqr')" style="flex:1;text-align:center;padding:13px 6px;font-size:13px;font-weight:700;color:#aaa;border-bottom:2.5px solid transparent;cursor:pointer;">CREATE QR</div>
+      </div>
+
+      <!-- SCAN panel -->
+      <div id="snp-scan" style="display:flex;flex:1;flex-direction:column;">
+        <div onclick="scanQR()" style="background:#111;flex:1;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer;">
+          <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,#1a1a1a 0%,#0a0a0a 100%);"></div>
+          <!-- Flash overlay for scan effect -->
+          <div id="scan-flash" style="position:absolute;inset:0;background:white;opacity:0;z-index:10;pointer-events:none;transition:opacity 0.15s;"></div>
+          <!-- Tap hint -->
+          <div style="position:absolute;bottom:16%;left:0;right:0;text-align:center;z-index:7;">
+            <div style="display:inline-block;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.3);border-radius:20px;padding:6px 18px;font-size:12px;color:rgba(255,255,255,0.8);">Tap to simulate scan</div>
+          </div>
+          <div style="position:absolute;left:10%;right:10%;top:48%;height:1.5px;background:linear-gradient(90deg,transparent,#E31837 20%,#E31837 80%,transparent);z-index:5;animation:scanline 2s ease-in-out infinite;"></div>
+          <div style="position:absolute;top:18%;left:14%;width:32px;height:32px;border-top:3px solid white;border-left:3px solid white;z-index:6;"></div>
+          <div style="position:absolute;top:18%;right:14%;width:32px;height:32px;border-top:3px solid white;border-right:3px solid white;z-index:6;"></div>
+          <div style="position:absolute;bottom:18%;left:14%;width:32px;height:32px;border-bottom:3px solid white;border-left:3px solid white;z-index:6;"></div>
+          <div style="position:absolute;bottom:18%;right:14%;width:32px;height:32px;border-bottom:3px solid white;border-right:3px solid white;z-index:6;"></div>
+          <svg width="180" height="180" viewBox="0 0 180 180" style="position:relative;z-index:4;opacity:0.85;">
+            <rect width="180" height="180" fill="white" rx="8"/>
+            <rect x="12" y="12" width="46" height="46" fill="black" rx="4"/><rect x="18" y="18" width="34" height="34" fill="white" rx="2"/><rect x="24" y="24" width="22" height="22" fill="black" rx="1"/>
+            <rect x="122" y="12" width="46" height="46" fill="black" rx="4"/><rect x="128" y="18" width="34" height="34" fill="white" rx="2"/><rect x="134" y="24" width="22" height="22" fill="black" rx="1"/>
+            <rect x="12" y="122" width="46" height="46" fill="black" rx="4"/><rect x="18" y="128" width="34" height="34" fill="white" rx="2"/><rect x="24" y="134" width="22" height="22" fill="black" rx="1"/>
+            <rect x="68" y="12" width="8" height="8" fill="black"/><rect x="80" y="12" width="8" height="8" fill="black"/><rect x="96" y="12" width="8" height="8" fill="black"/>
+            <rect x="68" y="24" width="8" height="8" fill="black"/><rect x="92" y="24" width="8" height="8" fill="black"/><rect x="104" y="24" width="8" height="8" fill="black"/>
+            <rect x="72" y="36" width="8" height="8" fill="black"/><rect x="88" y="36" width="8" height="8" fill="black"/>
+            <rect x="12" y="68" width="8" height="8" fill="black"/><rect x="28" y="68" width="8" height="8" fill="black"/><rect x="44" y="68" width="8" height="8" fill="black"/>
+            <rect x="68" y="68" width="8" height="8" fill="black"/><rect x="84" y="68" width="8" height="8" fill="black"/><rect x="100" y="68" width="8" height="8" fill="black"/><rect x="116" y="68" width="8" height="8" fill="black"/><rect x="132" y="68" width="8" height="8" fill="black"/><rect x="156" y="68" width="8" height="8" fill="black"/>
+            <rect x="12" y="80" width="8" height="8" fill="black"/><rect x="36" y="80" width="8" height="8" fill="black"/><rect x="72" y="80" width="8" height="8" fill="black"/><rect x="92" y="80" width="8" height="8" fill="black"/><rect x="140" y="80" width="8" height="8" fill="black"/><rect x="160" y="80" width="8" height="8" fill="black"/>
+            <rect x="20" y="92" width="8" height="8" fill="black"/><rect x="68" y="92" width="8" height="8" fill="black"/><rect x="88" y="92" width="8" height="8" fill="black"/><rect x="124" y="92" width="8" height="8" fill="black"/><rect x="148" y="92" width="8" height="8" fill="black"/>
+            <rect x="12" y="104" width="8" height="8" fill="black"/><rect x="80" y="104" width="8" height="8" fill="black"/><rect x="100" y="104" width="8" height="8" fill="black"/><rect x="144" y="104" width="8" height="8" fill="black"/><rect x="160" y="104" width="8" height="8" fill="black"/>
+            <rect x="68" y="128" width="8" height="8" fill="black"/><rect x="84" y="128" width="8" height="8" fill="black"/><rect x="104" y="128" width="8" height="8" fill="black"/><rect x="128" y="128" width="8" height="8" fill="black"/><rect x="148" y="128" width="8" height="8" fill="black"/>
+            <rect x="72" y="140" width="8" height="8" fill="black"/><rect x="92" y="140" width="8" height="8" fill="black"/><rect x="116" y="140" width="8" height="8" fill="black"/><rect x="136" y="140" width="8" height="8" fill="black"/><rect x="160" y="140" width="8" height="8" fill="black"/>
+            <rect x="68" y="152" width="8" height="8" fill="black"/><rect x="88" y="152" width="8" height="8" fill="black"/><rect x="108" y="152" width="8" height="8" fill="black"/><rect x="124" y="152" width="8" height="8" fill="black"/><rect x="148" y="152" width="8" height="8" fill="black"/>
+            <rect x="78" y="78" width="24" height="24" fill="white"/><rect x="80" y="80" width="20" height="20" fill="#E31837" rx="3"/>
+            <text x="90" y="94" text-anchor="middle" fill="white" font-size="9" font-weight="900" font-family="sans-serif">$</text>
+          </svg>
+        </div>
+        <div style="background:white;padding:20px 24px 28px;text-align:center;flex-shrink:0;">
+          <div style="font-size:17px;font-weight:700;color:#1a1a1a;margin-bottom:6px;">Scan QR Code</div>
+          <div style="font-size:13.5px;color:#888;line-height:1.55;margin-bottom:18px;">Line up with the frame to scan NETS, SGQR,<br>PayNow QR Codes.</div>
+          <div style="display:inline-block;border:1.5px solid #c7c7cc;border-radius:22px;padding:10px 28px;font-size:13px;font-weight:700;color:#444;letter-spacing:0.5px;cursor:pointer;">PHOTO LIBRARY</div>
+        </div>
+      </div>
+
+      <!-- YOUR QR panel -->
+      <div id="snp-yourqr" style="display:none;flex:1;flex-direction:column;background:#f2f2f7;overflow-y:auto;">
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 24px 20px;">
+          <!-- QR code — SGQR style with purple/magenta modules like real PayNow QR -->
+          <div style="background:white;border-radius:12px;padding:16px;box-shadow:0 2px 16px rgba(0,0,0,0.08);margin-bottom:24px;">
+            <svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+              <!-- Background -->
+              <rect width="200" height="200" fill="white"/>
+              <!-- Top-left finder -->
+              <rect x="10" y="10" width="52" height="52" fill="#9b2fa8" rx="4"/>
+              <rect x="16" y="16" width="40" height="40" fill="white" rx="2"/>
+              <rect x="22" y="22" width="28" height="28" fill="#9b2fa8" rx="1"/>
+              <!-- Top-right finder -->
+              <rect x="138" y="10" width="52" height="52" fill="#9b2fa8" rx="4"/>
+              <rect x="144" y="16" width="40" height="40" fill="white" rx="2"/>
+              <rect x="150" y="22" width="28" height="28" fill="#9b2fa8" rx="1"/>
+              <!-- Bottom-left finder -->
+              <rect x="10" y="138" width="52" height="52" fill="#9b2fa8" rx="4"/>
+              <rect x="16" y="144" width="40" height="40" fill="white" rx="2"/>
+              <rect x="22" y="150" width="28" height="28" fill="#9b2fa8" rx="1"/>
+              <!-- Timing patterns -->
+              <rect x="72" y="72" width="8" height="8" fill="#9b2fa8"/><rect x="88" y="72" width="8" height="8" fill="#9b2fa8"/><rect x="72" y="88" width="8" height="8" fill="#9b2fa8"/>
+              <!-- Data modules - purple/magenta mix like real SGQR -->
+              <rect x="72" y="10" width="8" height="8" fill="#9b2fa8"/><rect x="84" y="10" width="8" height="8" fill="#c0392b"/><rect x="100" y="10" width="8" height="8" fill="#9b2fa8"/><rect x="116" y="10" width="8" height="8" fill="#c0392b"/>
+              <rect x="76" y="22" width="8" height="8" fill="#c0392b"/><rect x="96" y="22" width="8" height="8" fill="#9b2fa8"/><rect x="108" y="22" width="8" height="8" fill="#c0392b"/><rect x="124" y="22" width="8" height="8" fill="#9b2fa8"/>
+              <rect x="72" y="34" width="8" height="8" fill="#9b2fa8"/><rect x="88" y="34" width="8" height="8" fill="#c0392b"/><rect x="104" y="34" width="8" height="8" fill="#9b2fa8"/><rect x="120" y="34" width="8" height="8" fill="#c0392b"/>
+              <rect x="80" y="46" width="8" height="8" fill="#c0392b"/><rect x="100" y="46" width="8" height="8" fill="#9b2fa8"/><rect x="116" y="46" width="8" height="8" fill="#c0392b"/><rect x="128" y="46" width="8" height="8" fill="#9b2fa8"/>
+              <rect x="72" y="58" width="8" height="8" fill="#9b2fa8"/><rect x="92" y="58" width="8" height="8" fill="#c0392b"/><rect x="108" y="58" width="8" height="8" fill="#9b2fa8"/><rect x="124" y="58" width="8" height="8" fill="#c0392b"/>
+              <rect x="10" y="72" width="8" height="8" fill="#9b2fa8"/><rect x="26" y="72" width="8" height="8" fill="#c0392b"/><rect x="42" y="72" width="8" height="8" fill="#9b2fa8"/><rect x="58" y="72" width="8" height="8" fill="#c0392b"/>
+              <rect x="138" y="72" width="8" height="8" fill="#9b2fa8"/><rect x="154" y="72" width="8" height="8" fill="#c0392b"/><rect x="170" y="72" width="8" height="8" fill="#9b2fa8"/><rect x="182" y="72" width="8" height="8" fill="#c0392b"/>
+              <rect x="10" y="84" width="8" height="8" fill="#c0392b"/><rect x="34" y="84" width="8" height="8" fill="#9b2fa8"/><rect x="50" y="84" width="8" height="8" fill="#c0392b"/><rect x="62" y="84" width="8" height="8" fill="#9b2fa8"/>
+              <rect x="142" y="84" width="8" height="8" fill="#c0392b"/><rect x="158" y="84" width="8" height="8" fill="#9b2fa8"/><rect x="174" y="84" width="8" height="8" fill="#c0392b"/>
+              <rect x="18" y="96" width="8" height="8" fill="#9b2fa8"/><rect x="42" y="96" width="8" height="8" fill="#c0392b"/><rect x="58" y="96" width="8" height="8" fill="#9b2fa8"/>
+              <rect x="108" y="96" width="8" height="8" fill="#c0392b"/><rect x="130" y="96" width="8" height="8" fill="#9b2fa8"/><rect x="150" y="96" width="8" height="8" fill="#c0392b"/><rect x="166" y="96" width="8" height="8" fill="#9b2fa8"/><rect x="182" y="96" width="8" height="8" fill="#c0392b"/>
+              <rect x="10" y="108" width="8" height="8" fill="#c0392b"/><rect x="30" y="108" width="8" height="8" fill="#9b2fa8"/><rect x="50" y="108" width="8" height="8" fill="#c0392b"/>
+              <rect x="108" y="108" width="8" height="8" fill="#9b2fa8"/><rect x="124" y="108" width="8" height="8" fill="#c0392b"/><rect x="144" y="108" width="8" height="8" fill="#9b2fa8"/><rect x="164" y="108" width="8" height="8" fill="#c0392b"/><rect x="180" y="108" width="8" height="8" fill="#9b2fa8"/>
+              <rect x="22" y="120" width="8" height="8" fill="#9b2fa8"/><rect x="46" y="120" width="8" height="8" fill="#c0392b"/><rect x="62" y="120" width="8" height="8" fill="#9b2fa8"/>
+              <rect x="108" y="120" width="8" height="8" fill="#c0392b"/><rect x="128" y="120" width="8" height="8" fill="#9b2fa8"/><rect x="148" y="120" width="8" height="8" fill="#c0392b"/><rect x="168" y="120" width="8" height="8" fill="#9b2fa8"/><rect x="184" y="120" width="8" height="8" fill="#c0392b"/>
+              <rect x="72" y="138" width="8" height="8" fill="#9b2fa8"/><rect x="88" y="138" width="8" height="8" fill="#c0392b"/><rect x="108" y="138" width="8" height="8" fill="#9b2fa8"/><rect x="124" y="138" width="8" height="8" fill="#c0392b"/><rect x="144" y="138" width="8" height="8" fill="#9b2fa8"/><rect x="164" y="138" width="8" height="8" fill="#c0392b"/><rect x="182" y="138" width="8" height="8" fill="#9b2fa8"/>
+              <rect x="76" y="150" width="8" height="8" fill="#c0392b"/><rect x="96" y="150" width="8" height="8" fill="#9b2fa8"/><rect x="116" y="150" width="8" height="8" fill="#c0392b"/><rect x="136" y="150" width="8" height="8" fill="#9b2fa8"/><rect x="156" y="150" width="8" height="8" fill="#c0392b"/><rect x="172" y="150" width="8" height="8" fill="#9b2fa8"/>
+              <rect x="72" y="162" width="8" height="8" fill="#9b2fa8"/><rect x="92" y="162" width="8" height="8" fill="#c0392b"/><rect x="112" y="162" width="8" height="8" fill="#9b2fa8"/><rect x="132" y="162" width="8" height="8" fill="#c0392b"/><rect x="152" y="162" width="8" height="8" fill="#9b2fa8"/><rect x="168" y="162" width="8" height="8" fill="#c0392b"/><rect x="184" y="162" width="8" height="8" fill="#9b2fa8"/>
+              <rect x="76" y="174" width="8" height="8" fill="#c0392b"/><rect x="100" y="174" width="8" height="8" fill="#9b2fa8"/><rect x="120" y="174" width="8" height="8" fill="#c0392b"/><rect x="140" y="174" width="8" height="8" fill="#9b2fa8"/><rect x="160" y="174" width="8" height="8" fill="#c0392b"/>
+              <!-- Centre logo -->
+              <rect x="88" y="88" width="24" height="24" fill="white"/>
+              <rect x="90" y="90" width="20" height="20" fill="#E31837" rx="3"/>
+              <text x="100" y="104" text-anchor="middle" fill="white" font-size="10" font-weight="900" font-family="sans-serif">$</text>
+            </svg>
+          </div>
+
+          <div style="font-size:19px;font-weight:700;color:#1a1a1a;text-align:center;margin-bottom:8px;">Share your personal QR code to receive payments</div>
+          <div style="font-size:13.5px;color:#888;text-align:center;line-height:1.6;">Your QR code is linked to your PayNow profile<br>(*******9022)</div>
+        </div>
+
+        <!-- SHARE QR CODE button pinned to bottom -->
+        <div style="padding:0 0 0;flex-shrink:0;">
+          <div style="background:#E31837;padding:20px;text-align:center;color:white;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;">SHARE QR CODE</div>
+        </div>
+      </div>
+
+      <!-- CREATE QR panel (placeholder) -->
+      <div id="snp-createqr" style="display:none;flex:1;align-items:center;justify-content:center;flex-direction:column;gap:12px;">
+        <div style="font-size:40px;">⬜</div>
+        <div style="font-size:16px;font-weight:700;color:#1a1a1a;">Create a QR Code</div>
+        <div style="font-size:13px;color:#888;text-align:center;padding:0 32px;">Generate a custom QR code for a specific payment amount.</div>
+      </div>
+    </div>
+
+    <style>
+      @keyframes scanline {
+        0%   { top: 20%; }
+        50%  { top: 75%; }
+        100% { top: 20%; }
+      }
+    </style>
+
+    <!-- ██████████████████ eDOCUMENTS ██████████████████ -->
+    <div class="screen" id="sc-edocs" style="background:#f2f2f7;">
+      <div class="sb" style="color:#000;">
+        <span class="time">17:33</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">65</span></div>
+      </div>
+      <div class="std-nav-bar">
+        <div class="nav-back-btn" onclick="nav('sc-home','back')">‹</div>
+        <div class="std-nav-title">eDocuments</div>
+      </div>
+
+      <!-- eStatements / eAdvices tabs -->
+      <div class="seg-tabs" style="background:white;">
+        <div class="seg-tab active" style="flex:none;padding:14px 20px;">eStatements</div>
+        <div class="seg-tab" style="flex:none;padding:14px 20px;">eAdvices &amp; eLetters</div>
+        <div style="flex:1;display:flex;align-items:center;justify-content:flex-end;padding-right:14px;color:#c7c7cc;font-size:18px;">›</div>
+      </div>
+
+      <div style="flex:1;overflow-y:auto;">
+        <!-- Filters -->
+        <div class="edocs-filter-row">
+          <div class="edocs-filter-btn">
+            <span>All eStatements</span><span style="color:#c7c7cc;font-size:13px;">⌄</span>
+          </div>
+          <div class="edocs-filter-btn" style="flex:0.5;">
+            <span>2026</span><span style="color:#c7c7cc;font-size:13px;">⌄</span>
+          </div>
+        </div>
+
+        <!-- March 2026 -->
+        <div class="edocs-month-hdr">MARCH 2026</div>
+        <div style="background:white;">
+          <div class="edocs-item-type" style="padding:10px 16px 0;font-size:11px;font-weight:700;color:#888;letter-spacing:0.3px;">DBS/POSB CONSOLIDATED STATEMENT</div>
+          <div class="edocs-item" onclick="nav('sc-statement')">
+            <div class="edocs-bank-icon">🏦</div>
+            <div class="edocs-item-body">
+              <div class="edocs-item-name">Tan Wei Ming</div>
+              <div style="font-size:11.5px;color:#888;margin-bottom:2px;">Blk 217 Bukit Batok Street 21, #05-334</div>
+              <div class="edocs-item-date">31 Mar 2026 · 5 pages</div>
+            </div>
+            <div class="edocs-dl-icon">⬇</div>
+          </div>
+        </div>
+
+        <!-- February 2026 -->
+        <div class="edocs-month-hdr">FEBRUARY 2026</div>
+        <div style="background:white;">
+          <div class="edocs-item-type" style="padding:10px 16px 0;font-size:11px;font-weight:700;color:#888;letter-spacing:0.3px;">DBS/POSB CONSOLIDATED STATEMENT</div>
+          <div class="edocs-item">
+            <div class="edocs-bank-icon">🏦</div>
+            <div class="edocs-item-body">
+              <div class="edocs-item-name">Tan Wei Ming</div>
+              <div style="font-size:11.5px;color:#888;margin-bottom:2px;">Blk 217 Bukit Batok Street 21, #05-334</div>
+              <div class="edocs-item-date">28 Feb 2026 · 4 pages</div>
+            </div>
+            <div class="edocs-dl-icon">⬇</div>
+          </div>
+        </div>
+
+        <!-- January 2026 -->
+        <div class="edocs-month-hdr">JANUARY 2026</div>
+        <div style="background:white;">
+          <div class="edocs-item-type" style="padding:10px 16px 0;font-size:11px;font-weight:700;color:#888;letter-spacing:0.3px;">DBS/POSB CONSOLIDATED STATEMENT</div>
+          <div class="edocs-item">
+            <div class="edocs-bank-icon">🏦</div>
+            <div class="edocs-item-body">
+              <div class="edocs-item-name">Tan Wei Ming</div>
+              <div style="font-size:11.5px;color:#888;margin-bottom:2px;">Blk 217 Bukit Batok Street 21, #05-334</div>
+              <div class="edocs-item-date">31 Jan 2026 · 4 pages</div>
+            </div>
+            <div class="edocs-dl-icon">⬇</div>
+          </div>
+        </div>
+
+        <div style="height:20px;"></div>
+      </div>
+      <!-- Instruction banner -->
+      <div class="inst-banner" style="bottom:16px;">
+        <div class="inst-icon">📂</div>
+        <div class="inst-text">
+          <div class="inst-step">eDocuments — Step 1 of 2</div>
+          <div class="inst-msg">This is your eStatements inbox. Each entry is a monthly consolidated statement. Tap any entry to open and read it, or tap <strong style="color:white;">⬇</strong> to download it.</div>
+        </div>
+      </div>
+    </div>
+    <div class="screen" id="sc-statement" style="background:white;">
+      <div class="sb" style="color:#000;">
+        <span class="time">17:33</span>
+        <div class="sb-icons"><span>▲</span><span>5G</span><span>▐▐▐▐</span><span style="background:#000;color:#fff;padding:1px 4px;border-radius:3px;font-size:11px;font-weight:800;">65</span></div>
+      </div>
+      <div class="std-nav-bar">
+        <div style="font-size:22px;color:#888;cursor:pointer;line-height:1;" onclick="nav('sc-edocs','back')">✕</div>
+        <div class="std-nav-title" style="flex:1;text-align:center;">Statement</div>
+        <div style="font-size:20px;color:#888;cursor:pointer;">⬇</div>
+      </div>
+
+      <div class="stmt-scroll">
+        <!-- ── Page 1: Account Summary ── -->
+        <div class="stmt-page">
+          <!-- Logo row -->
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+            <div style="font-size:11px;color:#888;line-height:1.6;">
+              <div>TAN WEI MING</div>
+              <div>BLK 217 BUKIT BATOK STREET 21</div>
+              <div>#05-334</div>
+              <div>SINGAPORE 650217</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-bottom:4px;">
+                <div class="stmt-dbs-logo">✕DBS</div>
+                <div style="font-size:13px;font-weight:800;color:#1a56c4;border:2px solid #1a56c4;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">⚓</div>
+              </div>
+              <div class="stmt-type-label">Consolidated Statement</div>
+              <div style="font-size:10px;color:#aaa;margin-top:4px;max-width:120px;line-height:1.4;">Reduce your carbon footprint today! Learn more about how you can do that in digibank on 20/05/08 &amp; beyond.</div>
+            </div>
+          </div>
+
+          <div class="stmt-divider"></div>
+
+          <div style="padding:14px 0 8px;">
+            <div class="stmt-section-title">Account Summary <span style="font-size:13px;font-weight:400;color:#888;">as at 31 Mar 2026</span></div>
+          </div>
+
+          <div class="stmt-pill">Deposits</div>
+
+          <div class="stmt-sub-bar">
+            <span>Current and Savings Account</span>
+            <span style="font-weight:700;">Total: SGD Equivalent 7,583.42</span>
+          </div>
+
+          <div class="stmt-summary-lbl">Summary of Currency Breakdown:</div>
+          <table class="stmt-table" style="margin-bottom:12px;">
+            <thead>
+              <tr>
+                <th>Currency</th>
+                <th style="text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>SGD</td>
+                <td style="text-align:right;">7,583.42</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <table class="stmt-table">
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Account No.</th>
+                <th style="text-align:right;">Balance<br><span style="font-weight:400;">(Base Currency)</span></th>
+                <th style="text-align:right;">Balance<br><span style="font-weight:400;">(SGD Equivalent)</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>DBS Savings Plus Account</td>
+                <td>048-9-182736</td>
+                <td style="text-align:right;">SGD</td>
+                <td style="text-align:right;">7,583.42</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="stmt-page-footer">
+            Account Summary as of 31 Mar 2026 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Page 1 of 5<br>
+            <span style="font-size:9px;">PDB_MMCON_LOC_CNSH_100012BC0000014_04857</span>
+          </div>
+        </div>
+
+        <div class="stmt-divider" style="height:16px;"></div>
+
+        <!-- ── Page 2: Transaction Details ── -->
+        <div class="stmt-page">
+          <div style="display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-bottom:12px;">
+            <div class="stmt-dbs-logo">✕DBS</div>
+            <div style="font-size:13px;font-weight:800;color:#1a56c4;border:2px solid #1a56c4;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;">⚓</div>
+          </div>
+
+          <div class="stmt-section-title">Transaction Details <span style="font-size:13px;font-weight:400;color:#888;">as at 31 Mar 2026</span></div>
+          <div style="height:8px;"></div>
+          <div class="stmt-pill">Deposits</div>
+
+          <div class="stmt-txn-acct-bar">
+            <span>DBS Savings Plus Account</span>
+            <span>Account No. 048-9-182736</span>
+          </div>
+
+          <table class="stmt-table">
+            <thead>
+              <tr>
+                <th style="width:60px;">Date</th>
+                <th>Description</th>
+                <th style="text-align:right;width:70px;">Withdrawal (–)</th>
+                <th style="text-align:right;width:70px;">Deposit (+)</th>
+                <th style="text-align:right;width:60px;">Balance (SGD)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="5" style="font-weight:700;color:#555;padding-top:10px;">Balance Brought Forward</td>
+              </tr>
+              <tr>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td style="text-align:right;font-weight:700;">6,210.88</td>
+              </tr>
+              <tr>
+                <td>03 Mar</td>
+                <td>PAYNOW-CREDIT<br><span style="color:#888;font-size:10px;">FR: TAN WEI LIANG</span></td>
+                <td></td>
+                <td style="text-align:right;">500.00</td>
+                <td style="text-align:right;">6,710.88</td>
+              </tr>
+              <tr>
+                <td>07 Mar</td>
+                <td>FAST PAYMENT<br><span style="color:#888;font-size:10px;">TO: SHOPEE SG PTE LTD</span></td>
+                <td style="text-align:right;">89.90</td>
+                <td></td>
+                <td style="text-align:right;">6,620.98</td>
+              </tr>
+              <tr>
+                <td>10 Mar</td>
+                <td>GIRO - SP SERVICES<br><span style="color:#888;font-size:10px;">UTILITIES MAR 2026</span></td>
+                <td style="text-align:right;">74.30</td>
+                <td></td>
+                <td style="text-align:right;">6,546.68</td>
+              </tr>
+              <tr>
+                <td>11 Mar</td>
+                <td>PAYNOW TRANSFER<br><span style="color:#888;font-size:10px;">TO: RC +65 84840692</span></td>
+                <td style="text-align:right;">33.00</td>
+                <td></td>
+                <td style="text-align:right;">6,513.68</td>
+              </tr>
+              <tr>
+                <td>15 Mar</td>
+                <td>SALARY<br><span style="color:#888;font-size:10px;">ABC COMPANY PTE LTD</span></td>
+                <td></td>
+                <td style="text-align:right;">4,200.00</td>
+                <td style="text-align:right;">10,713.68</td>
+              </tr>
+              <tr>
+                <td>18 Mar</td>
+                <td>FAST PAYMENT<br><span style="color:#888;font-size:10px;">TO: GRAB SINGAPORE</span></td>
+                <td style="text-align:right;">24.50</td>
+                <td></td>
+                <td style="text-align:right;">10,689.18</td>
+              </tr>
+              <tr>
+                <td>20 Mar</td>
+                <td>ATM WITHDRAWAL<br><span style="color:#888;font-size:10px;">TAMPINES MALL ATM</span></td>
+                <td style="text-align:right;">200.00</td>
+                <td></td>
+                <td style="text-align:right;">10,489.18</td>
+              </tr>
+              <tr>
+                <td>22 Mar</td>
+                <td>GIRO - SINGTEL<br><span style="color:#888;font-size:10px;">MOBILE PLAN MAR 2026</span></td>
+                <td style="text-align:right;">38.00</td>
+                <td></td>
+                <td style="text-align:right;">10,451.18</td>
+              </tr>
+              <tr>
+                <td>25 Mar</td>
+                <td>PAYNOW-CREDIT<br><span style="color:#888;font-size:10px;">FR: LIM BOON KIAT</span></td>
+                <td></td>
+                <td style="text-align:right;">150.00</td>
+                <td style="text-align:right;">10,601.18</td>
+              </tr>
+              <tr>
+                <td>28 Mar</td>
+                <td>FAST PAYMENT<br><span style="color:#888;font-size:10px;">TO: NTUC FAIRPRICE</span></td>
+                <td style="text-align:right;">117.76</td>
+                <td></td>
+                <td style="text-align:right;">10,483.42</td>
+              </tr>
+              <tr>
+                <td>31 Mar</td>
+                <td>GIRO - HDB TOWN COUNCIL<br><span style="color:#888;font-size:10px;">SERVICE &amp; CONSERVANCY</span></td>
+                <td style="text-align:right;">51.50</td>
+                <td></td>
+                <td style="text-align:right;">10,431.92</td>
+              </tr>
+              <tr>
+                <td>31 Mar</td>
+                <td>INTEREST CREDIT<br><span style="color:#888;font-size:10px;">SAVINGS INTEREST</span></td>
+                <td></td>
+                <td style="text-align:right;">14.50</td>
+                <td style="text-align:right;font-weight:700;">7,583.42</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="stmt-page-footer">
+            Transaction Details as of 31 Mar 2026 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Page 2 of 5
+          </div>
+        </div>
+        <div style="height:30px;"></div>
+        <!-- Instruction banner -->
+        <div class="inst-banner" style="position:relative;bottom:auto;margin:0 16px 20px;pointer-events:auto;">
+          <div class="inst-icon">📄</div>
+          <div class="inst-text">
+            <div class="inst-step">eDocuments — Step 2 of 2</div>
+            <div class="inst-msg">This is your <strong style="color:white;">Consolidated Statement</strong>. Page 1 shows an account balance summary. Page 2 lists all transactions for the month including deposits, withdrawals, PayNow transfers and GIRO payments. Tap <strong style="color:white;">✕</strong> at the top to go back.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+<div style="margin-top:16px;text-align:center;color:rgba(255,255,255,0.4);font-size:13px;font-family:-apple-system,sans-serif;letter-spacing:0.3px;">
+  💡 Hover over the phone to reveal step-by-step instructions
+</div>
+
+<script>
+  /* ── Local Transfer ── */
+  let localAmtVal = '0';
+  let localRecipName = 'Wei Jie Tan';
+  let localRecipBank = 'DBS/POSB LTD, DBS Current Account 093-47215-8';
+
+  function localPickRecip(name, bank, acct) {
+    localRecipName = name;
+    localRecipBank = bank + (acct ? ', ' + acct : '');
+    document.getElementById('local-amt-name').textContent = name;
+    document.getElementById('local-amt-bank').textContent = localRecipBank;
+    nav('sc-local-amt');
+  }
+
+  function openLocalNumpad() {
+    document.getElementById('local-numpad').style.display = 'block';
+    document.getElementById('local-next-btn').style.display = 'none';
+    document.getElementById('local-amt-cursor').style.opacity = '1';
+  }
+
+  function closeLocalNumpad() {
+    document.getElementById('local-numpad').style.display = 'none';
+    document.getElementById('local-next-btn').style.display = 'block';
+    document.getElementById('local-amt-cursor').style.opacity = '0';
+    renderLocalAmt();
+  }
+
+  function localNpPress(k) {
+    if (k === 'del') {
+      localAmtVal = localAmtVal.length <= 1 ? '0' : localAmtVal.slice(0,-1);
+    } else if (k === '.') {
+      if (!localAmtVal.includes('.')) localAmtVal += '.';
+    } else {
+      if (localAmtVal === '0') localAmtVal = k;
+      else {
+        const dot = localAmtVal.indexOf('.');
+        if (dot !== -1 && localAmtVal.length - dot > 2) return;
+        if (localAmtVal.replace('.','').length >= 7) return;
+        localAmtVal += k;
+      }
+    }
+    renderLocalAmt();
+  }
+
+  function renderLocalAmt() {
+    document.getElementById('local-amt-display').textContent = localAmtVal;
+    document.getElementById('local-numpad-preview').textContent = localAmtVal;
+  }
+
+  function localGoToReview() {
+    const amt = parseFloat(localAmtVal || '0').toFixed(2);
+    const comment = document.getElementById('local-comment').value;
+    // Sync to review screen
+    document.getElementById('local-review-amt').textContent = amt;
+    document.getElementById('local-review-name').textContent = localRecipName;
+    document.getElementById('local-review-bank').textContent = localRecipBank;
+    document.getElementById('local-review-comment').textContent = comment;
+    nav('sc-local-review');
+  }
+
+  function localTransferNow() {
+    const amt = parseFloat(localAmtVal || '0').toFixed(2);
+    const comment = document.getElementById('local-comment').value;
+    document.getElementById('local-review-amt').textContent = amt;
+    document.getElementById('local-review-name').textContent = localRecipName;
+    document.getElementById('local-review-bank').textContent = localRecipBank;
+    document.getElementById('local-review-comment').textContent = comment;
+    document.getElementById('local-suc-amt').textContent = amt;
+    document.getElementById('local-suc-name').textContent = localRecipName;
+    document.getElementById('local-suc-bank').textContent = localRecipBank;
+    document.getElementById('local-suc-comment').textContent = comment;
+    if (otpVerified) {
+      nav('sc-local-success');
+    } else {
+      otpDest = 'sc-local-success';
+      nav('sc-otp');
+    }
+  }
+
+  /* ── Scan QR simulate ── */
+  function scanQR() {
+    // Flash effect
+    const flash = document.getElementById('scan-flash');
+    flash.style.opacity = '0.7';
+    setTimeout(() => { flash.style.opacity = '0'; }, 200);
+    // Pre-fill RC as recipient (same as picking from contacts)
+    setTimeout(() => {
+      pickContact('RC', '84840692');
+    }, 300);
+  }
+
+  /* ── Shortcuts drag-to-scroll ── */
+  let scIsDown = false, scStartX = 0, scScrollLeft = 0;
+
+  function scDragStart(e) {
+    const el = document.getElementById('shortcuts-scroll');
+    scIsDown = true;
+    el.classList.add('dragging');
+    scStartX = e.pageX - el.offsetLeft;
+    scScrollLeft = el.scrollLeft;
+  }
+  function scDragMove(e) {
+    if (!scIsDown) return;
+    e.preventDefault();
+    const el = document.getElementById('shortcuts-scroll');
+    const x = e.pageX - el.offsetLeft;
+    el.scrollLeft = scScrollLeft - (x - scStartX) * 1.5;
+  }
+  function scDragEnd() {
+    scIsDown = false;
+    const el = document.getElementById('shortcuts-scroll');
+    if (el) el.classList.remove('dragging');
+  }
+  function scTouchStart(e) {
+    const el = document.getElementById('shortcuts-scroll');
+    scStartX = e.touches[0].pageX - el.offsetLeft;
+    scScrollLeft = el.scrollLeft;
+  }
+  function scTouchMove(e) {
+    const el = document.getElementById('shortcuts-scroll');
+    const x = e.touches[0].pageX - el.offsetLeft;
+    el.scrollLeft = scScrollLeft - (x - scStartX) * 1.5;
+  }
+
+  let cur = 'sc-prelogin';
+  let postLoginDest = 'sc-home';
+
+  function loginThenContacts() {
+    postLoginDest = 'sc-mobile';
+    nav('sc-login');
+  }
+
+  function loginThenScanPay() {
+    postLoginDest = 'sc-scanpay';
+    nav('sc-login');
+  }
+
+  function afterLogin() {
+    const dest = postLoginDest;
+    postLoginDest = 'sc-home'; // reset for next time
+    nav(dest);
+  }
+  let recipientName = '';
+  let recipientMobile = '';
+
+  function nav(target, dir) {
+    if (target === cur) return;
+    const old = document.getElementById(cur);
+    const nxt = document.getElementById(target);
+    old.classList.remove('active');
+    nxt.classList.add('active');
+    nxt.classList.add(dir === 'back' ? 'slide-left' : 'slide-right');
+    nxt.addEventListener('animationend', () => nxt.classList.remove('slide-right','slide-left'), {once:true});
+    cur = target;
+    // Reset OTP verification on logout
+    if (target === 'sc-prelogin') {
+      otpVerified = false;
+    }
+    if (target === 'sc-txnsel') {
+      acctDropOpen = false;
+      acctSelected = false;
+      const dd = document.getElementById('acct-dropdown');
+      const ch = document.getElementById('acct-chevron');
+      const btn = document.getElementById('txn-show-btn');
+      const tick = document.getElementById('acct-tick');
+      if (dd) dd.style.display = 'none';
+      if (ch) ch.style.transform = 'rotate(0deg)';
+      if (btn) { btn.style.background = '#f0a8b0'; btn.style.cursor = 'default'; }
+      if (tick) tick.style.display = 'none';
+    }
+  }
+
+  const nameMap = {
+    '87654321':'Jordan Tan','84840692':'RC','82345678':'Amanda Lim',
+    '97654321':'Aaron Ng','91234567':'Betty Wong'
+  };
+
+  function onMobileInput(v) {
+    const verified = document.getElementById('verified-block');
+    const nameEl   = document.getElementById('recip-name-show');
+    const btn      = document.getElementById('next-btn');
+    if (v.length === 8) {
+      const n = nameMap[v] || 'Verified User';
+      recipientName   = n;
+      recipientMobile = v;
+      nameEl.textContent = n;
+      verified.style.display = 'block';
+      btn.classList.remove('dim');
+    } else {
+      verified.style.display = 'none';
+      btn.classList.add('dim');
+    }
+  }
+
+  function mobileNext() {
+    if (document.getElementById('next-btn').classList.contains('dim')) return;
+    syncRecipient();
+    nav('sc-primarymodal');
+  }
+
+  function pickContact(name, mobile) {
+    recipientName   = name;
+    recipientMobile = mobile;
+    document.getElementById('mob-inp').value = mobile;
+    document.getElementById('recip-name-show').textContent = name;
+    document.getElementById('verified-block').style.display = 'block';
+    document.getElementById('next-btn').classList.remove('dim');
+    syncRecipient();
+    nav('sc-primarymodal');
+  }
+
+  function syncRecipient() {
+    const n = recipientName;
+    const m = recipientMobile;
+    const inits = n.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+    // primary modal
+    document.getElementById('pm-initials').textContent = inits;
+    document.getElementById('pm-name').textContent = n;
+    document.getElementById('pm-mobile').textContent = m;
+    // amount
+    document.getElementById('amt-avatar').textContent = inits;
+    document.getElementById('amt-name').textContent = n;
+    document.getElementById('amt-mobile').textContent = m;
+    // review
+    document.getElementById('rev-to-name').textContent = n;
+    document.getElementById('rev-to-mob').textContent = m;
+    // success
+    document.getElementById('suc-to-name').textContent = n;
+    document.getElementById('suc-to-mob').textContent = m;
+  }
+
+  /* ── Numpad logic ── */
+  let amtValue = '0';
+  const MAX_AMT = 7; // max digit chars
+
+  function openNumpad() {
+    document.getElementById('numpad-overlay').style.display = 'block';
+    document.getElementById('amt-next-btn').style.display = 'none';
+    document.getElementById('amt-cursor').style.opacity = '1';
+    document.getElementById('amt-inst').style.display = 'none';
+    renderAmt();
+  }
+
+  function closeNumpad() {
+    document.getElementById('numpad-overlay').style.display = 'none';
+    document.getElementById('amt-next-btn').style.display = 'block';
+    document.getElementById('amt-cursor').style.opacity = '0';
+    document.getElementById('amt-inst').style.display = 'flex';
+    renderAmt();
+  }
+
+  function npPress(k) {
+    if (k === 'del') {
+      if (amtValue.length <= 1) amtValue = '0';
+      else amtValue = amtValue.slice(0, -1);
+    } else if (k === '.') {
+      if (amtValue.includes('.')) return;
+      if (amtValue.length >= MAX_AMT) return;
+      amtValue += '.';
+    } else {
+      // digit
+      if (amtValue === '0') amtValue = k;
+      else if (amtValue.length >= MAX_AMT + (amtValue.includes('.') ? 3 : 0)) return;
+      else {
+        // max 2 decimal places
+        const dotIdx = amtValue.indexOf('.');
+        if (dotIdx !== -1 && amtValue.length - dotIdx > 2) return;
+        amtValue += k;
+      }
+    }
+    renderAmt();
+  }
+
+  function renderAmt() {
+    const display = amtValue === '' ? '0' : amtValue;
+    document.getElementById('amt-digits').textContent = display;
+    document.getElementById('numpad-preview').textContent = display;
+    // also update review screen
+    const formatted = parseFloat(amtValue || '0').toFixed(2);
+    document.querySelectorAll('.rsb-num, .ssc-num').forEach(el => el.textContent = isNaN(formatted) ? '0.00' : formatted);
+  }
+
+  function amtNext() {
+    if (parseFloat(amtValue) <= 0) { openNumpad(); return; }
+    nav('sc-review');
+  }
+
+  /* ── PIN logic ── */
+  function onPinInput(val) {
+    // strip non-digits
+    const clean = val.replace(/\D/g, '').slice(0, 6);
+    document.getElementById('login-pin').value = clean;
+    const btn = document.getElementById('login-btn');
+    if (clean.length === 6) {
+      btn.classList.remove('login-btn-dim');
+    } else {
+      btn.classList.add('login-btn-dim');
+    }
+  }
+
+  function doLogin() {
+    const pin = document.getElementById('login-pin').value.replace(/\D/g, '');
+    if (pin.length !== 6) return;
+    // reset fields for next time
+    document.getElementById('login-pin').value = '';
+    document.getElementById('login-userid').value = '';
+    document.getElementById('login-btn').classList.add('login-btn-dim');
+    afterLogin();
+  }
+
+  /* ── Scan & Pay tab switching ── */
+  function snpTab(tab) {
+    const tabs = ['scan','yourqr','createqr'];
+    tabs.forEach(t => {
+      const panel = document.getElementById('snp-' + t);
+      const tabEl = document.getElementById('snp-tab-' + t);
+      const active = t === tab;
+      panel.style.display = active ? 'flex' : 'none';
+      tabEl.style.color = active ? '#1a1a1a' : '#aaa';
+      tabEl.style.borderBottom = active ? '2.5px solid #E31837' : '2.5px solid transparent';
+    });
+  }
+  // Init to YOUR QR on load
+  document.addEventListener('DOMContentLoaded', () => snpTab('scan'));
+
+  /* ── Transaction History 2FA OTP ── */
+  let t2faRunning = false;
+
+  function txnHistoryNav() {
+    if (otpVerified) {
+      nav('sc-txnsel'); // skip 2FA
+    } else {
+      nav('sc-txn2fa');
+    }
+  }
+
+  function run2FA() {
+    if (t2faRunning) return;
+    t2faRunning = true;
+    let i = 0;
+    [0,1,2,3,4,5].forEach(n => document.getElementById('t2fa-d'+n).classList.remove('on'));
+    const t = setInterval(() => {
+      document.getElementById('t2fa-d'+i).classList.add('on');
+      i++;
+      if (i === 6) {
+        clearInterval(t);
+        otpVerified = true;
+        setTimeout(() => { t2faRunning = false; nav('sc-txnsel'); }, 500);
+      }
+    }, 140);
+  }
+
+  /* ── Transaction History account dropdown ── */
+  let acctDropOpen = false;
+  let acctSelected = false;
+
+  function toggleAcctDropdown() {
+    acctDropOpen = !acctDropOpen;
+    document.getElementById('acct-dropdown').style.display = acctDropOpen ? 'block' : 'none';
+    document.getElementById('acct-chevron').style.transform = acctDropOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+  }
+
+  function selectAcct() {
+    if (!acctSelected) {
+      acctSelected = true;
+      document.getElementById('acct-tick').style.display = 'block';
+      const btn = document.getElementById('txn-show-btn');
+      btn.style.background = '#E31837';
+      btn.style.cursor = 'pointer';
+    }
+  }
+
+  function txnShow() {
+    if (!acctSelected) return;
+    nav('sc-txnlist');
+  }
+
+  /* ── Transaction History range selector ── */
+  let txnRange = 'today';
+  function txnSelectRange(r) {
+    ['today','1m','3m','range'].forEach(x => {
+      document.getElementById('txn-chk-' + x).style.display = (x === r) ? 'block' : 'none';
+    });
+    txnRange = r;
+  }
+
+  let otpRunning = false;
+  let otpDest = 'sc-success'; // default destination after OTP
+  let otpVerified = false;    // true once user has completed OTP once
+
+  function otpThenTransfer() {
+    if (otpVerified) {
+      nav('sc-pt'); // skip OTP, go straight to Pay & Transfer
+    } else {
+      otpDest = 'sc-pt';
+      nav('sc-otp');
+    }
+  }
+
+  function paynowTransfer() {
+    if (otpVerified) {
+      nav('sc-success'); // skip OTP, go straight to success
+    } else {
+      otpDest = 'sc-success';
+      nav('sc-otp');
+    }
+  }
+
+  function runOTP() {
+    if (otpRunning) return;
+    otpRunning = true;
+    let i = 0;
+    [0,1,2,3,4,5].forEach(n => document.getElementById('d'+n).classList.remove('on'));
+    const t = setInterval(() => {
+      document.getElementById('d'+i).classList.add('on');
+      i++;
+      if (i === 6) {
+        clearInterval(t);
+        otpVerified = true; // mark as verified for this session
+        const dest = otpDest;
+        otpDest = 'sc-success'; // reset destination for next time
+        setTimeout(() => { otpRunning = false; nav(dest); }, 500);
+      }
+    }, 140);
+  }
+</script>
+</body>
+</html>
